@@ -17,6 +17,7 @@ el farmeo y el combate.
 | **K** (configurable en Controles) | Menú de farmeo |
 | **Fin** (configurable) | Detener todo |
 | `/saf dump` | Diagnóstico (se copia al portapapeles y se guarda en `config/saoautofarm/dump.txt`) |
+| `/saf pathdebug` | Exporta el último camino, el historial de movimiento y el mundo alrededor a `config/saoautofarm/pathdebug/pathdebug-<fecha>.json` (ruta copiada al portapapeles) |
 | `/saf spot crear "<nombre>" [radio]` | Crea un spot manual en tu posición (radio por defecto 16) |
 | `/saf ir <x> <z>` | Ir a unas coordenadas con pathfinding |
 | `/saf olvidar [modelo]` | Borra avistamientos de la dimensión actual |

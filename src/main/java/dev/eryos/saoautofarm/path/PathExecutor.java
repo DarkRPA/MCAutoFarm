@@ -76,6 +76,14 @@ public final class PathExecutor {
 	private int sprintJumpDelay;
 	private boolean wiggleLeft;
 	private int lastGroundFeetY;
+
+	// ---- depuración (se conserva aunque el movimiento se pare, para /saf pathdebug)
+	private static final int MAX_DEBUG_EVENTS = 60;
+	private final java.util.ArrayDeque<String> debugEvents = new java.util.ArrayDeque<>();
+	private Vec3 lastDebugGoal;
+	private Path lastDebugPath;
+	private long debugTicks;
+	private long pendingSubmittedAtMs;
 	/** Bloques donde se ha atascado en este viaje: el pathfinder los evita. */
 	private final java.util.Set<Long> blockedPositions = new java.util.HashSet<>();
 
@@ -96,6 +104,8 @@ public final class PathExecutor {
 		this.stuckTicks = 0;
 		this.ticksUntilRetry = 0;
 		this.status = Status.MOVING;
+		lastDebugGoal = target;
+		logEvent("destino " + describe(target) + " radio " + radius);
 		usePrefetchIfMatches(target);
 	}
 
@@ -143,12 +153,50 @@ public final class PathExecutor {
 		return path;
 	}
 
+	/** Último destino pedido (se conserva tras parar). */
+	public Vec3 lastDebugGoal() {
+		return lastDebugGoal;
+	}
+
+	/** Último camino recibido (se conserva tras parar). */
+	public Path lastDebugPath() {
+		return lastDebugPath;
+	}
+
+	public int waypointIndex() {
+		return index;
+	}
+
+	public int failures() {
+		return failures;
+	}
+
+	public java.util.Set<Long> blockedPositions() {
+		return java.util.Set.copyOf(blockedPositions);
+	}
+
+	/** Historial reciente de eventos del movimiento (más antiguo primero). */
+	public List<String> debugEvents() {
+		return new ArrayList<>(debugEvents);
+	}
+
+	private void logEvent(String event) {
+		if (debugEvents.size() >= MAX_DEBUG_EVENTS) debugEvents.removeFirst();
+		debugEvents.addLast("t" + debugTicks + " " + event);
+	}
+
+	private static String describe(Vec3 v) {
+		return String.format(java.util.Locale.ROOT, "%.1f,%.1f,%.1f", v.x, v.y, v.z);
+	}
+
 	public void tick(Minecraft mc) {
+		debugTicks++;
 		if (status != Status.MOVING || mc.player == null || mc.level == null) return;
 		LocalPlayer player = mc.player;
 		input.reset();
 
 		if (hasArrived(player)) {
+			logEvent("llegada en " + describe(player.position()));
 			status = Status.ARRIVED;
 			path = null;
 			cancelPending();
@@ -162,6 +210,8 @@ public final class PathExecutor {
 			if (pending == null && --ticksUntilRetry <= 0) {
 				pending = AsyncPathfinder.submit(request(mc, playerNode(player), goal, radius), false);
 				pendingIsContinuation = false;
+				pendingSubmittedAtMs = System.currentTimeMillis();
+				logEvent("calculando camino desde " + playerNode(player));
 			}
 			look.steerTowards(player, goal.x, goal.z, WALK_TURN_SPEED); // orientarse mientras se calcula
 			return;
@@ -330,7 +380,10 @@ public final class PathExecutor {
 		else stuckTicks = Math.max(0, stuckTicks - 2);
 
 		if (stuckTicks > STUCK_WIGGLE_TICKS && !blockedByWall) {
-			if (stuckTicks <= STUCK_WIGGLE_TICKS + 3) wiggleLeft = random.nextBoolean();
+			if (stuckTicks <= STUCK_WIGGLE_TICKS + 3) {
+				wiggleLeft = random.nextBoolean();
+				logEvent("atascado en " + describe(player.position()) + ": salto + paso lateral");
+			}
 			input.jump = player.onGround();
 			input.left = wiggleLeft;
 			input.right = !wiggleLeft;
@@ -341,9 +394,14 @@ public final class PathExecutor {
 			int[] ahead = blockAhead(player, 0.9);
 			blockedPositions.add(net.minecraft.core.BlockPos.asLong(ahead[0], feetY, ahead[1]));
 			blockedPositions.add(net.minecraft.core.BlockPos.asLong(ahead[0], feetY + 1, ahead[1]));
+			logEvent("atascado en " + describe(player.position()) + (blockedByWall ? " (pared alta)" : "")
+					+ ": bloque " + ahead[0] + "," + feetY + "," + ahead[1] + " marcado como obstáculo, recalculando");
 			path = null;
 			cancelPending();
-			if (++failures > 8) status = Status.FAILED;
+			if (++failures > 8) {
+				status = Status.FAILED;
+				logEvent("FALLIDO: demasiados atascos");
+			}
 		}
 	}
 
@@ -358,6 +416,8 @@ public final class PathExecutor {
 		if (pending != null) return;
 		pending = AsyncPathfinder.submit(request(mc, path.last(), goal, radius), false);
 		pendingIsContinuation = true;
+		pendingSubmittedAtMs = System.currentTimeMillis();
+		logEvent("pidiendo continuación desde " + path.last());
 	}
 
 	private void collectPendingResult(LocalPlayer player) {
@@ -365,10 +425,14 @@ public final class PathExecutor {
 		Path result = resultOf(pending);
 		boolean continuation = pendingIsContinuation;
 		pending = null;
+		logEvent((continuation ? "continuación" : "camino") + " recibido: " + result.nodes().size() + " puntos, "
+				+ result.rawNodes().size() + " nodos, completo=" + result.complete() + ", "
+				+ (System.currentTimeMillis() - pendingSubmittedAtMs) + " ms");
 
 		if (continuation && path != null) {
 			if (result.nodes().size() >= 2) {
 				path = stitch(path, index, result);
+				lastDebugPath = path;
 				index = 0;
 			} else if (index >= path.nodes().size()) {
 				path = null; // no hay continuación: recalcular desde la posición actual
@@ -377,16 +441,22 @@ public final class PathExecutor {
 		}
 
 		if (result.nodes().size() < 2) {
-			if (++failures > 5) status = Status.FAILED;
+			logEvent("sin camino (fallo " + (failures + 1) + ")");
+			if (++failures > 5) {
+				status = Status.FAILED;
+				logEvent("FALLIDO: sin camino tras varios intentos");
+			}
 			else ticksUntilRetry = 10;
 			return;
 		}
 		int segmentEnd = nearestSegmentEnd(result.nodes(), player);
 		if (segmentEnd < 0) {
+			logEvent("camino precalculado descartado: el jugador está lejos de él");
 			ticksUntilRetry = 0; // camino precalculado desde otro sitio: calcular uno nuevo
 			return;
 		}
 		path = result;
+		lastDebugPath = result;
 		index = segmentEnd;
 	}
 
@@ -397,7 +467,10 @@ public final class PathExecutor {
 		for (int i = Math.min(fromIndex, remaining.size()); i < remaining.size(); i++) nodes.add(remaining.get(i));
 		List<Node> extra = continuation.nodes();
 		for (int i = 1; i < extra.size(); i++) nodes.add(extra.get(i));
-		return new Path(nodes, continuation.complete());
+		List<Node> raw = new ArrayList<>(current.rawNodes());
+		List<Node> extraRaw = continuation.rawNodes();
+		for (int i = 1; i < extraRaw.size(); i++) raw.add(extraRaw.get(i));
+		return new Path(nodes, continuation.complete(), raw);
 	}
 
 	/**

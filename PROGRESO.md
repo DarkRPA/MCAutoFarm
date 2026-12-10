@@ -79,6 +79,11 @@ Hecho y con tests (25): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
    - Persecución sin golpes ni acercamiento en `unreachableTargetSeconds` (20) → mob ignorado
      `unreachableIgnoreSeconds` (120) y cambio de objetivo.
 
+11. **`/saf pathdebug`** (`debug/PathDebugExporter`, `debug/PathDebugCommand`): JSON con jugador, estado del
+    ejecutor (destino, fallos, bloques marcados, historial de ~60 eventos), último camino (puntos de paso y nodos
+    A* — `Path.rawNodes`), proyección 3D de bloques (paleta + filas de índices + mapa "de pie") y mapa ASCII
+    cenital. El ejecutor conserva el último destino/camino aunque se pare.
+
 ## Pendiente
 - **Skills:** sin iconos de skills en el hotbar el bot no lanza skills (sólo ataque básico). Falta un `/saf dump`
   hecho EN modo combate para ver qué cambia y cómo se lanzan.
