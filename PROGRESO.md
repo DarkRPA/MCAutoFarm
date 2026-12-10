@@ -106,6 +106,9 @@ Hecho y con tests (36): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
       golpean, se vuelve a huir. Si huyendo nos golpean 3 veces en 5 s y la pelea contra el agresor es ganable, se
       pelea. Cristal curativo del hotbar por debajo de `healItemHealthRatio` fuera del modo combate.
     - Valores por defecto de un mob desconocido: se pelea con uno solo (para aprender), con varios se huye.
+    - Cambio (petición del usuario): la estimación sólo cuenta el objetivo y los mobs que nos han golpeado al menos
+      una vez en los últimos 30 s (`ThreatAssessor.hasAggro`). Contar los cercanos/que se acercan impedía pelear en
+      zonas con varios mobs sin agro. La zona segura de la recuperación sigue usando cualquier mob que se acerque.
 
 ## Pendiente
 - **Cristal curativo:** se supone que se usa con clic derecho; confirmar en juego (desactivar con useHealingItems).

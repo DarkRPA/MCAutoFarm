@@ -33,8 +33,8 @@ public final class ThreatAssessor {
 	private static final int DAMAGE_ATTRIBUTION_TICKS = 10;
 	/** Dos golpes del mismo mob separados por más que esto no cuentan como cadencia. */
 	private static final int MAX_ATTACK_INTERVAL_TICKS = 120;
-	/** Un mob que nos ha golpeado en este tiempo sigue contando como amenaza. */
-	private static final int RECENT_ATTACKER_TICKS = 200;
+	/** Un mob que nos ha golpeado (tiene nuestro agro) cuenta como amenaza durante este tiempo desde su último golpe. */
+	private static final int AGGRO_MEMORY_TICKS = 20 * 30;
 
 	private final MobKnowledge knowledge;
 	private final Map<TrackedEntity, Motion> motions = new HashMap<>();
@@ -157,9 +157,10 @@ public final class ThreatAssessor {
 		return motion != null && tick - motion.approachMeasuredTick <= APPROACH_STALE_TICKS && motion.approachRate > APPROACH_MIN_RATE;
 	}
 
-	private boolean hitUsRecently(TrackedEntity mob, long tick) {
+	/** ¿El mob nos ha golpeado al menos una vez (en los últimos {@link #AGGRO_MEMORY_TICKS})? Es decir, ¿tiene agro? */
+	public boolean hasAggro(TrackedEntity mob, long tick) {
 		Motion motion = motions.get(mob);
-		return motion != null && tick - motion.lastHitTick <= RECENT_ATTACKER_TICKS;
+		return motion != null && tick - motion.lastHitTick <= AGGRO_MEMORY_TICKS;
 	}
 
 	/** Mobs dentro del radio que se están acercando al jugador. */
@@ -174,8 +175,9 @@ public final class ThreatAssessor {
 	}
 
 	/**
-	 * Estima la pelea contra el objetivo y todos los mobs relevantes: los que están en su rango de ataque, los que
-	 * nos han golpeado hace poco y los que se acercan.
+	 * Estima la pelea contra el objetivo y los mobs que ya nos han golpeado al menos una vez (los que tienen agro).
+	 * Los mobs que sólo están cerca o se mueven hacia nosotros sin habernos atacado no cuentan: muchos no son
+	 * agresivos y contarlos impedía pelear en zonas con varios mobs.
 	 * @param target Objetivo con el que se pelea o se va a pelear (puede ser null)
 	 * @param engagedTicks Ticks que se lleva peleando con el objetivo
 	 */
@@ -187,10 +189,8 @@ public final class ThreatAssessor {
 			if (mob.entry.kind() != EntityKind.MOB || !mob.alive()) continue;
 			double distance = mob.distanceTo(me);
 			if (distance > RELEVANT_RADIUS && mob != target) continue;
+			if (mob != target && !hasAggro(mob, tick)) continue;
 			MobProfile profile = knowledge.profile(mob.model());
-			boolean relevant = mob == target || distance <= profile.attackRange + 0.5 || hitUsRecently(mob, tick)
-					|| isApproaching(mob, tick);
-			if (!relevant) continue;
 			threats.add(new FightEstimator.Threat(mob.model(), profile, distance, mob == target, mob == target ? engagedTicks : 0));
 		}
 		return FightEstimator.estimate(threats, mc.player.getHealth(), mc.player.getMaxHealth(), reserveRatio, safetyFactor);
