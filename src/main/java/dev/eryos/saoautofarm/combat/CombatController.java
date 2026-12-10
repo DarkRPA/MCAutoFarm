@@ -462,8 +462,8 @@ public final class CombatController {
 		exitCombatMode(mc);
 		useHealingItemIfNeeded(mc, hp);
 		double threatDistance = threatDistance(mc);
-		int approaching = threats.approachingMobs(scanner, mc.player.position(), cfg.safeZoneRadius, tick).size();
-		// zona segura: sin daño reciente, el agresor lejos y ningún mob cercano acercándose
+		int approaching = threats.approachingAggressors(scanner, mc.player.position(), cfg.safeZoneRadius, tick).size();
+		// zona segura: sin daño reciente, el agresor lejos y ningún mob con agro acercándose
 		boolean aggroLost = tick - lastDamageTick > cfg.aggroLossSeconds * 20L && threatDistance > cfg.aggroSafeDistance
 				&& approaching == 0;
 		status = "Huyendo (" + Math.round(hp * 100) + "%)" + (threatDistance < 1000 ? " mob a " + Math.round(threatDistance) + " m" : "")
@@ -490,9 +490,9 @@ public final class CombatController {
 		exitCombatMode(mc);
 		useHealingItemIfNeeded(mc, hp);
 		status = "Recuperando vida " + Math.round(hp * 100) + "%";
-		// la zona deja de ser segura si algún mob cercano viene hacia nosotros o el agresor vuelve
+		// la zona deja de ser segura si algún mob con agro viene hacia nosotros o el agresor vuelve
 		boolean threatBack = threatDistance(mc) < AGGRO_RETURN_DISTANCE;
-		boolean mobApproaching = !threats.approachingMobs(scanner, mc.player.position(), cfg.safeZoneRadius, tick).isEmpty();
+		boolean mobApproaching = !threats.approachingAggressors(scanner, mc.player.position(), cfg.safeZoneRadius, tick).isEmpty();
 		if (threatBack || mobApproaching) {
 			startRetreat(mc);
 			return;

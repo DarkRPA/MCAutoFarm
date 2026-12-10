@@ -57,7 +57,7 @@ public final class ModConfig {
 	public boolean preventiveRetreat = true;
 	/** Multiplicador del daño previsto en la estimación (más alto = más prudente). */
 	public double fightSafetyFactor = 1.3;
-	/** Zona segura: ningún mob a esta distancia se está acercando al jugador. */
+	/** Zona segura: ningún mob con agro (que nos haya golpeado) a esta distancia se está acercando al jugador. */
 	public double safeZoneRadius = 24;
 	/** Usar objetos de curación del hotbar al huir/recuperarse con poca vida. */
 	public boolean useHealingItems = true;

@@ -163,13 +163,15 @@ public final class ThreatAssessor {
 		return motion != null && tick - motion.lastHitTick <= AGGRO_MEMORY_TICKS;
 	}
 
-	/** Mobs dentro del radio que se están acercando al jugador. */
-	public List<TrackedEntity> approachingMobs(EntityScanner scanner, Vec3 me, double radius, long tick) {
+	/**
+	 * Mobs con agro (nos han golpeado al menos una vez) dentro del radio que se están acercando al jugador. Los que
+	 * sólo deambulan cerca no cuentan.
+	 */
+	public List<TrackedEntity> approachingAggressors(EntityScanner scanner, Vec3 me, double radius, long tick) {
 		List<TrackedEntity> result = new ArrayList<>();
 		for (TrackedEntity mob : scanner.all()) {
-			if (mob.entry.kind() == EntityKind.MOB && mob.alive() && mob.distanceTo(me) <= radius && isApproaching(mob, tick)) {
-				result.add(mob);
-			}
+			if (mob.entry.kind() != EntityKind.MOB || !mob.alive() || mob.distanceTo(me) > radius) continue;
+			if (hasAggro(mob, tick) && isApproaching(mob, tick)) result.add(mob);
 		}
 		return result;
 	}
