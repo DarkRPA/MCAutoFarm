@@ -1,0 +1,88 @@
+package dev.eryos.saoautofarm.config;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/** config/saoautofarm/config.json — se crea con los valores por defecto la primera vez. */
+public final class ModConfig {
+	// --- detección / zonas
+	public static final int CURRENT_VERSION = 4;
+	/** Versión del fichero (0 = fichero antiguo sin este campo); al subirla se migran valores por defecto. */
+	public int configVersion = 0;
+	public int scanIntervalTicks = 10;
+	/** Lado de la cuadrícula con la que se agrupan los avistamientos en spots (bloques). */
+	public int spotCellSize = 48;
+	/** Avistamientos mínimos para que una celda sea un spot. */
+	public int spotMinSightings = 1;
+	/** Dibujar en el mapa el círculo del radio de cada spot (además del punto con iconos). */
+	public boolean showSpotRadius = false;
+	/** Tamaño de celda para deduplicar avistamientos (bloques). */
+	public int sightingCell = 4;
+	public boolean showLiveEntitiesOnMap = true;
+
+	// --- movimiento
+	public int pathMaxNodes = 40_000;
+	public boolean sprint = true;
+
+	// --- farmeo
+	public double minutesPerSpot = 10;
+	/** Segundos sin objetivos en un spot para darlo por agotado y rotar al siguiente. */
+	public int zoneExhaustedSeconds = 6;
+	public int harvestClickIntervalTicks = 5;
+	public int harvestTimeoutSeconds = 30;
+	/** Tras recolectar un recurso, segundos hasta volver a intentarlo si no se ha aprendido su aspecto agotado. */
+	public int resourceRespawnSeconds = 300;
+	public double reach = 2.8;
+	/** Radio alrededor del jugador en el que se buscan objetivos al farmear un spot. */
+	public double farmRadius = 24;
+
+	// --- combate
+	public double retreatHealthRatio = 0.25;
+	public double resumeHealthRatio = 1.0;
+	public double retreatDistance = 28;
+	/** Ticks mínimos entre dos skills. */
+	public int skillCastIntervalTicks = 12;
+	/** Enfriamiento asumido de cada slot si el servidor no envía cooldown de item. */
+	public int skillDefaultCooldownTicks = 80;
+	/** Slots del hotbar (0-8) que se pueden usar como skills en modo combate. */
+	public int[] skillSlots = {0, 1, 2, 3, 4, 5, 6, 7, 8};
+	public boolean basicAttack = true;
+	/** Defenderse también cuando el bot está parado. */
+	public boolean autoDefendWhenIdle = false;
+	/** Segundos sin recibir daño ni ver al atacante para dar la amenaza por terminada. */
+	public int threatTimeoutSeconds = 12;
+
+	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+
+	public static ModConfig load(Path file) {
+		ModConfig cfg = new ModConfig();
+		cfg.configVersion = CURRENT_VERSION;
+		if (Files.isRegularFile(file)) {
+			try (Reader r = Files.newBufferedReader(file)) {
+				ModConfig read = GSON.fromJson(r, ModConfig.class);
+				if (read != null) cfg = read;
+				if (cfg.configVersion < 4 && cfg.zoneExhaustedSeconds == 25) cfg.zoneExhaustedSeconds = 6; // v4: rotar spots
+				cfg.configVersion = CURRENT_VERSION;
+			} catch (Exception ignored) {
+			}
+		}
+		cfg.save(file);
+		return cfg;
+	}
+
+	public void save(Path file) {
+		try {
+			Files.createDirectories(file.getParent());
+			try (Writer w = Files.newBufferedWriter(file)) {
+				GSON.toJson(this, w);
+			}
+		} catch (IOException ignored) {
+		}
+	}
+}

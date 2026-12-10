@@ -1,0 +1,34 @@
+package dev.eryos.saoautofarm.farm.plan;
+
+import java.util.Set;
+
+public interface Plan {
+	String describe();
+
+	/** Zona objetivo actual, o null si no hay ninguna utilizable. */
+	String currentZoneId(PlanContext ctx);
+
+	/** La zona actual se ha quedado sin objetivos. */
+	void onZoneExhausted(long nowMs, PlanContext ctx);
+
+	/** Se llama al llegar a la zona (empieza el contador de tiempo). */
+	default void onZoneStarted(long nowMs) {
+	}
+
+	default void tick(long nowMs, PlanContext ctx) {
+	}
+
+	default boolean isComplete(PlanContext ctx) {
+		return false;
+	}
+
+	/** Modelos a priorizar dentro de la zona, o null para todos los farmeables. */
+	default Set<String> targetModels(PlanContext ctx) {
+		return null;
+	}
+
+	/** Texto de progreso para el HUD. */
+	default String progress(PlanContext ctx) {
+		return "";
+	}
+}

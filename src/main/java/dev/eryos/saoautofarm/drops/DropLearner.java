@@ -1,0 +1,118 @@
+package dev.eryos.saoautofarm.drops;
+
+import dev.eryos.saoautofarm.catalog.EntityKind;
+import dev.eryos.saoautofarm.detect.TrackedEntity;
+import dev.eryos.saoautofarm.util.Items2;
+import net.minecraft.world.entity.player.Player;
+
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+
+/**
+ * Aprende los drops observando el inventario:
+ * <ul>
+ *   <li>Mobs: cuando muere/desaparece uno que el jugador ha golpeado, se compara el inventario de justo antes
+ *   con el de unos segundos después.</li>
+ *   <li>Recursos: el modelo no tiene por qué desaparecer (un árbol talado queda como tocón), así que cuenta como
+ *   una recolección cualquier ganancia de inventario poco después de golpear el recurso.</li>
+ * </ul>
+ */
+public final class DropLearner {
+	private static final int ENGAGE_MEMORY_TICKS = 20 * 15;
+	private static final int MOB_WINDOW_TICKS = 20 * 4;
+	/** Ganancia hasta 3 s después del último golpe a un recurso. */
+	private static final int RESOURCE_HIT_TICKS = 20 * 3;
+	/** La ventana de un recurso se cierra 2 s después de la última ganancia. */
+	private static final int RESOURCE_QUIET_TICKS = 20 * 2;
+
+	private final DropStats stats;
+	private final Runnable onChange;
+	/** entidades golpeadas recientemente -> tick del último golpe */
+	private final Map<TrackedEntity, Long> engaged = new HashMap<>();
+	private Map<String, Integer> lastInventory = Map.of();
+
+	private String windowModel;
+	private boolean windowResource;
+	private Map<String, Integer> windowBaseline;
+	private long windowEnd;
+
+	public DropLearner(DropStats stats, Runnable onChange) {
+		this.stats = stats;
+		this.onChange = onChange;
+	}
+
+	public void onHit(TrackedEntity t, long tick) {
+		if (t != null) engaged.put(t, tick);
+	}
+
+	public void tick(Player player, long tick) {
+		Map<String, Integer> inv = Items2.counts(player);
+		boolean gained = gainedSomething(lastInventory, inv);
+
+		if (tick % 100 == 0 && stats.learnNames(Items2.names(player))) onChange.run();
+
+		if (windowModel != null) {
+			if (windowResource && gained) windowEnd = tick + RESOURCE_QUIET_TICKS;
+			if (tick >= windowEnd) closeWindow(player, inv);
+		}
+
+		// recurso golpeado hace poco + ganancia => recolección
+		if (windowModel == null && gained) {
+			TrackedEntity res = null;
+			long best = Long.MIN_VALUE;
+			for (Map.Entry<TrackedEntity, Long> e : engaged.entrySet()) {
+				if (e.getKey().entry.kind() == EntityKind.RESOURCE && tick - e.getValue() <= RESOURCE_HIT_TICKS && e.getValue() > best) {
+					best = e.getValue();
+					res = e.getKey();
+				}
+			}
+			if (res != null) openWindow(res.model(), true, tick + RESOURCE_QUIET_TICKS);
+		}
+
+		Iterator<Map.Entry<TrackedEntity, Long>> it = engaged.entrySet().iterator();
+		while (it.hasNext()) {
+			Map.Entry<TrackedEntity, Long> e = it.next();
+			TrackedEntity t = e.getKey();
+			if (!t.alive()) {
+				it.remove();
+				if (t.pos.distanceTo(player.position()) > 16) continue;
+				if (windowModel != null && windowModel.equals(t.model())) continue; // ya se está midiendo
+				if (windowModel != null) closeWindow(player, lastInventory);
+				openWindow(t.model(), false, tick + MOB_WINDOW_TICKS);
+			} else if (tick - e.getValue() > ENGAGE_MEMORY_TICKS) {
+				it.remove();
+			}
+		}
+		lastInventory = inv;
+	}
+
+	private void openWindow(String model, boolean resource, long end) {
+		windowModel = model;
+		windowResource = resource;
+		windowBaseline = lastInventory; // inventario del tick anterior
+		windowEnd = end;
+	}
+
+	private static boolean gainedSomething(Map<String, Integer> before, Map<String, Integer> now) {
+		if (before.isEmpty()) return false; // primer tick tras conectar
+		for (Map.Entry<String, Integer> e : now.entrySet()) {
+			if (e.getValue() > before.getOrDefault(e.getKey(), 0)) return true;
+		}
+		return false;
+	}
+
+	private void closeWindow(Player player, Map<String, Integer> now) {
+		Map<String, Integer> gained = new HashMap<>();
+		for (Map.Entry<String, Integer> itemCount : now.entrySet()) {
+			int difference = itemCount.getValue() - windowBaseline.getOrDefault(itemCount.getKey(), 0);
+			if (difference > 0) gained.put(itemCount.getKey(), difference);
+		}
+		Map<String, String> names = Items2.names(player);
+		stats.learnNames(names);
+		stats.record(windowModel, gained, names);
+		windowModel = null;
+		windowBaseline = null;
+		onChange.run();
+	}
+}

@@ -1,0 +1,22 @@
+{
+	"schemaVersion": 1,
+	"id": "saoautofarm",
+	"version": "${version}",
+	"name": "SAO AutoFarm",
+	"description": "Detección de mobs/recursos, zonas en JourneyMap, pathfinding, autofarm y autocombate para SAOWorld.",
+	"authors": ["Eryos"],
+	"license": "MIT",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["dev.eryos.saoautofarm.SaoAutoFarm"],
+		"journeymap": ["dev.eryos.saoautofarm.map.JourneyMapCompat"]
+	},
+	"mixins": [{"config": "saoautofarm.mixins.json", "environment": "client"}],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"suggests": { "journeymap": "*" }
+}

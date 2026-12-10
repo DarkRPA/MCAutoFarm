@@ -1,0 +1,265 @@
+package dev.eryos.saoautofarm.farm;
+
+import dev.eryos.saoautofarm.catalog.EntityKind;
+import dev.eryos.saoautofarm.combat.CombatController;
+import dev.eryos.saoautofarm.config.ModConfig;
+import dev.eryos.saoautofarm.detect.EntityScanner;
+import dev.eryos.saoautofarm.detect.TrackedEntity;
+import dev.eryos.saoautofarm.farm.plan.Plan;
+import dev.eryos.saoautofarm.farm.plan.PlanContext;
+import dev.eryos.saoautofarm.farm.plan.ResourcePlan;
+import dev.eryos.saoautofarm.path.PathExecutor;
+import dev.eryos.saoautofarm.zones.Zone;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Máquina de estados del farmeo: VIAJAR al spot del plan -> FARMEAR: quedarse en el spot y matar (módulo de combate)
+ * o recolectar (recolector) lo que aparezca alrededor del jugador; sin objetivos, volver al punto y esperar.
+ * El combate defensivo tiene prioridad y al terminar se continúa donde se dejó.
+ */
+public final class FarmController {
+	public enum State {IDLE, TRAVEL, FARM, GOTO}
+
+	private final ModConfig cfg;
+	private final EntityScanner scanner;
+	private final PathExecutor path;
+	private final CombatController combat;
+	private final Harvester harvester;
+
+	private Plan plan;
+	private State state = State.IDLE;
+	private String zoneId;
+	private long tick, lastTargetTick;
+	private static final double ARRIVE_RADIUS = 4;
+	private TrackedEntity depletionCheck;
+	private String depletionFingerprint;
+	private long depletionCheckTick;
+	private final Map<String, Long> blacklist = new HashMap<>();
+	private Vec3 gotoTarget;
+	private String status = "";
+
+	public FarmController(ModConfig cfg, EntityScanner scanner, PathExecutor path, CombatController combat, Harvester harvester) {
+		this.cfg = cfg;
+		this.scanner = scanner;
+		this.path = path;
+		this.combat = combat;
+		this.harvester = harvester;
+	}
+
+	public boolean active() {
+		return state != State.IDLE;
+	}
+
+	public State state() {
+		return state;
+	}
+
+	public Plan plan() {
+		return plan;
+	}
+
+	public String zoneId() {
+		return zoneId;
+	}
+
+	public String status() {
+		return status;
+	}
+
+	public void start(Plan p, PlanContext ctx, Minecraft mc) {
+		stop(mc);
+		plan = p;
+		if (p instanceof ResourcePlan rp) rp.captureBaseline(ctx);
+		state = State.TRAVEL;
+		zoneId = null;
+		lastTargetTick = tick;
+		say(mc, "Plan iniciado: " + p.describe());
+	}
+
+	/** Sólo desplazarse a un punto (sin farmear). */
+	public void goTo(Vec3 target, Minecraft mc) {
+		stop(mc);
+		gotoTarget = target;
+		state = State.GOTO;
+		path.goTo(target, 2);
+	}
+
+	public void stop(Minecraft mc) {
+		plan = null;
+		state = State.IDLE;
+		zoneId = null;
+		status = "";
+		harvester.cancel();
+		path.stop();
+	}
+
+	public void tick(Minecraft mc, long gameTick, PlanContext ctx) {
+		tick = gameTick;
+		if (state == State.IDLE || mc.player == null) return;
+		if (combat.active()) {
+			harvester.cancel();
+			status = "";
+			return; // el combate manda; al acabar seguimos con el mismo plan/zona
+		}
+
+		if (state == State.GOTO) {
+			path.tick(mc);
+			status = "Viajando a " + Math.round(gotoTarget.x) + ", " + Math.round(gotoTarget.z);
+			if (path.status() == PathExecutor.Status.ARRIVED) {
+				say(mc, "Destino alcanzado.");
+				stop(mc);
+			} else if (path.status() == PathExecutor.Status.FAILED) {
+				say(mc, "No se encuentra camino al destino.");
+				stop(mc);
+			}
+			return;
+		}
+
+		long now = System.currentTimeMillis();
+		plan.tick(now, ctx);
+		if (plan.isComplete(ctx)) {
+			say(mc, "¡Plan completado! " + plan.progress(ctx));
+			stop(mc);
+			return;
+		}
+		String zid = plan.currentZoneId(ctx);
+		if (zid == null || ctx.zone(zid) == null) {
+			say(mc, plan instanceof ResourcePlan
+					? "No hay zonas conocidas con datos de drops para los items pendientes en esta dimensión."
+					: "La zona del plan no existe en esta dimensión.");
+			stop(mc);
+			return;
+		}
+		Zone zone = ctx.zone(zid);
+		if (!zid.equals(zoneId)) {
+			zoneId = zid;
+			state = State.TRAVEL;
+			harvester.cancel();
+			path.stop();
+		}
+
+		if (state == State.TRAVEL) {
+			Vec3 me = mc.player.position();
+			if (zone.distanceTo(me.x, me.z) <= ARRIVE_RADIUS) {
+				state = State.FARM;
+				lastTargetTick = tick;
+				plan.onZoneStarted(now);
+				path.stop();
+			} else {
+				path.goTo(spotPos(zone), ARRIVE_RADIUS);
+				path.tick(mc);
+				status = "Viajando a " + zone.name + " (" + Math.round(zone.distanceTo(me.x, me.z)) + " m)";
+				if (path.status() == PathExecutor.Status.ARRIVED) {
+					state = State.FARM;
+					lastTargetTick = tick;
+					plan.onZoneStarted(now);
+				} else if (path.status() == PathExecutor.Status.FAILED) {
+					say(mc, "No se puede llegar a " + zone.name + ", siguiente.");
+					path.stop();
+					plan.onZoneExhausted(now, ctx);
+				}
+			}
+			return;
+		}
+
+		// aprender el aspecto "agotado" del último recurso recolectado (1,5 s después, cuando el modelo ya cambió)
+		if (depletionCheck != null && tick >= depletionCheckTick) {
+			TrackedEntity t = depletionCheck;
+			depletionCheck = null;
+			if (t.alive() && !t.fingerprint.isEmpty() && !t.fingerprint.equals(depletionFingerprint)) {
+				ctx.drops().markDepleted(t.model(), t.fingerprint);
+				blacklist.remove(t.key); // ya lo reconoceremos por su aspecto cuando vuelva a crecer
+			}
+		}
+
+		// FARM
+		if (harvester.target() != null) {
+			Harvester.Result r = harvester.tick(mc, tick);
+			status = harvester.status();
+			if (r == Harvester.Result.RUNNING) return;
+			if (r == Harvester.Result.HARVESTED && harvester.lastHarvested() != null) {
+				TrackedEntity h = harvester.lastHarvested();
+				blacklist.put(h.key, tick + 20L * cfg.resourceRespawnSeconds);
+				depletionCheck = h;
+				depletionFingerprint = harvester.startFingerprint();
+				depletionCheckTick = tick + 30;
+			} else if (r == Harvester.Result.FAILED) {
+				// no se consiguió nada: no insistir con este objetivo durante un rato
+				TrackedEntity f = harvester.lastTarget();
+				if (f != null) blacklist.put(f.key, tick + 20L * 60);
+			}
+			lastTargetTick = tick;
+		}
+
+		TrackedEntity t = pickTarget(mc, zone, plan.targetModels(ctx), ctx);
+		if (t != null) {
+			lastTargetTick = tick;
+			if (t.entry.kind() == EntityKind.MOB) {
+				combat.engage(t, false);
+			} else {
+				harvester.start(t, tick);
+			}
+			return;
+		}
+
+		if (tick - lastTargetTick > cfg.zoneExhaustedSeconds * 20L) {
+			status = "Zona agotada";
+			plan.onZoneExhausted(now, ctx);
+			lastTargetTick = tick;
+			if (plan.currentZoneId(ctx) != null && plan.currentZoneId(ctx).equals(zoneId)) returnToSpot(mc, zone);
+			return;
+		}
+		status = "Esperando objetivos en " + zone.name + " " + plan.progress(ctx);
+		returnToSpot(mc, zone);
+	}
+
+	private static Vec3 spotPos(Zone zone) {
+		return new Vec3(zone.x, zone.centerY, zone.z);
+	}
+
+	/** Sin objetivos: volver al punto del spot y esperar a que aparezcan. */
+	private void returnToSpot(Minecraft mc, Zone zone) {
+		Vec3 me = mc.player.position();
+		if (zone.distanceTo(me.x, me.z) <= ARRIVE_RADIUS) {
+			path.stop();
+			return;
+		}
+		path.goTo(spotPos(zone), ARRIVE_RADIUS);
+		path.tick(mc);
+		if (path.status() != PathExecutor.Status.MOVING) path.stop();
+	}
+
+	private TrackedEntity pickTarget(Minecraft mc, Zone zone, Set<String> preferred, PlanContext ctx) {
+		blacklist.values().removeIf(until -> until < tick);
+		Vec3 me = mc.player.position();
+		TrackedEntity best = null;
+		double bestScore = Double.MAX_VALUE;
+		for (TrackedEntity t : scanner.all()) {
+			if (!t.entry.kind().farmable() || !t.alive() || blacklist.containsKey(t.key)) continue;
+			if (ctx.drops().isDepleted(t.model(), t.fingerprint)) continue; // árbol talado, mineral vacío...
+			// un spot manual sin avistamientos acepta cualquier mob/recurso
+			if (!zone.models.containsKey(t.model()) && !(zone.manual && zone.models.isEmpty())) continue;
+			if (preferred != null && !preferred.isEmpty() && !preferred.contains(t.model())) continue;
+			// en el área del jugador, sin alejarse demasiado del spot
+			if (t.distanceTo(me) > cfg.farmRadius) continue;
+			if (zone.distanceTo(t.pos.x, t.pos.z) > zone.radius + cfg.farmRadius) continue;
+			double score = t.distanceTo(me);
+			if (t.entry.isBoss()) score += 1000; // los jefes sólo si no hay otra cosa
+			if (score < bestScore) {
+				bestScore = score;
+				best = t;
+			}
+		}
+		return best;
+	}
+
+	private static void say(Minecraft mc, String msg) {
+		if (mc.player != null) mc.player.sendSystemMessage(Component.literal("§b[AutoFarm]§r " + msg));
+	}
+}
