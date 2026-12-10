@@ -53,6 +53,18 @@ public final class ModConfig {
 	public double resumeHealthRatio = 1.0;
 	/** Longitud de cada tramo corto de huida (se recalcula cada segundo). */
 	public double fleeHopDistance = 12;
+	/** Estimar cada pelea y huir (o no empezarla) si se prevé acabar por debajo de retreatHealthRatio. */
+	public boolean preventiveRetreat = true;
+	/** Multiplicador del daño previsto en la estimación (más alto = más prudente). */
+	public double fightSafetyFactor = 1.3;
+	/** Zona segura: ningún mob a esta distancia se está acercando al jugador. */
+	public double safeZoneRadius = 24;
+	/** Usar objetos de curación del hotbar al huir/recuperarse con poca vida. */
+	public boolean useHealingItems = true;
+	/** Vida (fracción) por debajo de la que se usa un objeto de curación. */
+	public double healItemHealthRatio = 0.5;
+	/** Prefijos de item_model de los objetos de curación, por orden de preferencia. */
+	public String[] healItemPrefixes = {"consommables:crystal/crystal_red"};
 	/** Huida: segundos sin recibir daño para considerar perdido el agro del mob. */
 	public int aggroLossSeconds = 8;
 	/** Huida: distancia mínima al mob para considerar perdido el agro. */

@@ -23,7 +23,7 @@ ModelEngine), los muestra en JourneyMap como *spots* y automatiza farmeo, rutas,
   versalitas con glifos privados (`util/Text.clean`).
 
 ## Estado (2026-12-10)
-Hecho y con tests (30): catálogo, escáner, spots por rejilla, JourneyMap, A*, combate con retirada, farmeo,
+Hecho y con tests (36): catálogo, escáner, spots por rejilla, JourneyMap, A*, combate con retirada, farmeo,
 3 planes, aprendizaje de drops, menú y HUD.
 
 Últimos cambios:
@@ -96,7 +96,19 @@ Hecho y con tests (30): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
     el índice salta al punto al que se apunta en línea recta y un vigilante recalcula si en 10 s no se acerca 2
     bloques al destino. Test de regresión con los datos reales.
 
+14. **Supervivencia primero** (`combat/MobProfile`, `MobKnowledge`, `ThreatAssessor`, `FightEstimator`):
+    - Perfil por modelo de mob, persistido en `<servidor>/mobs.json`: daño por golpe (bajada de vida ≤10 ticks tras
+      el evento de daño), cadencia, alcance, velocidad (desplazamiento entre escaneos) y tiempo en matarlo.
+    - Estimación: el objetivo primero y luego los demás por orden de llegada (distancia/velocidad); cada uno hace
+      daño desde que llega hasta que muere; × `fightSafetyFactor`. Si la vida prevista < reserva (25 %): huida
+      preventiva. El farmeo no empieza peleas que se prevén perdidas (mob ignorado 30 s).
+    - Zona segura: ningún mob a `safeZoneRadius` acercándose; si durante la recuperación alguno se acerca o nos
+      golpean, se vuelve a huir. Si huyendo nos golpean 3 veces en 5 s y la pelea contra el agresor es ganable, se
+      pelea. Cristal curativo del hotbar por debajo de `healItemHealthRatio` fuera del modo combate.
+    - Valores por defecto de un mob desconocido: se pelea con uno solo (para aprender), con varios se huye.
+
 ## Pendiente
+- **Cristal curativo:** se supone que se usa con clic derecho; confirmar en juego (desactivar con useHealingItems).
 - **Skills:** sin iconos de skills en el hotbar el bot no lanza skills (sólo ataque básico). Falta un `/saf dump`
   hecho EN modo combate para ver qué cambia y cómo se lanzan.
 - Probar en juego los cambios anteriores (talar robles con plan por recursos, rotación).

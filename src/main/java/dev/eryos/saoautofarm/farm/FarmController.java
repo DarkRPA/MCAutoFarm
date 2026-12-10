@@ -38,6 +38,8 @@ public final class FarmController {
 	private String zoneId;
 	private long tick, lastTargetTick;
 	private static final double ARRIVE_RADIUS = 4;
+	/** Segundos que se evita un mob cuya pelea se prevé perder. */
+	private static final int AVOIDED_FIGHT_SECONDS = 30;
 	/** Cada cuántos ticks se revisa el precálculo del camino al siguiente spot. */
 	private static final int PREFETCH_INTERVAL_TICKS = 20;
 	private TrackedEntity depletionCheck;
@@ -206,6 +208,12 @@ public final class FarmController {
 		if (t != null) {
 			lastTargetTick = tick;
 			if (t.entry.kind() == EntityKind.MOB) {
+				if (!combat.wouldWin(mc, t)) {
+					// pelea que se prevé perder (p.ej. varios mobs juntos): no empezarla
+					combat.ignoreFor(t, AVOIDED_FIGHT_SECONDS);
+					say(mc, "Se evita " + t.entry.name() + ": la pelea es demasiado arriesgada ahora.");
+					return;
+				}
 				combat.engage(t, false);
 			} else {
 				harvester.start(t, tick);

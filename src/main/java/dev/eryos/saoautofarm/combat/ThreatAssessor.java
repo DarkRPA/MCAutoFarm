@@ -1,0 +1,202 @@
+package dev.eryos.saoautofarm.combat;
+
+import dev.eryos.saoautofarm.catalog.EntityKind;
+import dev.eryos.saoautofarm.detect.EntityScanner;
+import dev.eryos.saoautofarm.detect.TrackedEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Observa a los mobs cercanos para aprender sus perfiles ({@link MobProfile}) y evaluar el peligro:
+ * <ul>
+ *   <li>velocidad de movimiento y si se están acercando al jugador;</li>
+ *   <li>daño por golpe (la bajada de vida que sigue a un evento de daño), alcance y cadencia de ataque;</li>
+ *   <li>tiempo que tarda el jugador en matar a cada tipo de mob.</li>
+ * </ul>
+ */
+public final class ThreatAssessor {
+	/** Radio en el que un mob puede formar parte de la pelea. */
+	private static final double RELEVANT_RADIUS = 24;
+	/** Velocidad mínima de acercamiento (bloques/tick) para considerar que un mob viene hacia el jugador. */
+	private static final double APPROACH_MIN_RATE = 0.03;
+	/** Cada cuántos ticks se mide el acercamiento. */
+	private static final int APPROACH_SAMPLE_TICKS = 10;
+	/** Si no se ha vuelto a medir en este tiempo, el dato de acercamiento ya no vale. */
+	private static final int APPROACH_STALE_TICKS = 40;
+	/** La bajada de vida se atribuye al último agresor si llega a lo sumo estos ticks después del evento de daño. */
+	private static final int DAMAGE_ATTRIBUTION_TICKS = 10;
+	/** Dos golpes del mismo mob separados por más que esto no cuentan como cadencia. */
+	private static final int MAX_ATTACK_INTERVAL_TICKS = 120;
+	/** Un mob que nos ha golpeado en este tiempo sigue contando como amenaza. */
+	private static final int RECENT_ATTACKER_TICKS = 200;
+
+	private final MobKnowledge knowledge;
+	private final Map<TrackedEntity, Motion> motions = new HashMap<>();
+
+	private TrackedEntity pendingAttacker;
+	private double pendingAttackerDistance;
+	private long pendingDamageTick;
+	private float lastHealth = -1;
+
+	/** Seguimiento del movimiento de un mob concreto. */
+	private static final class Motion {
+		Vec3 lastPos;
+		long lastPosTick;
+		double sampledDistance = -1;
+		long sampledTick;
+		double approachRate;
+		long approachMeasuredTick;
+		long lastHitTick = -100000;
+	}
+
+	public ThreatAssessor(MobKnowledge knowledge) {
+		this.knowledge = knowledge;
+	}
+
+	public MobKnowledge knowledge() {
+		return knowledge;
+	}
+
+	// ------------------------------------------------------------------ observación
+
+	public void tick(Minecraft mc, EntityScanner scanner, long tick) {
+		Vec3 me = mc.player.position();
+		for (TrackedEntity mob : scanner.all()) {
+			if (mob.entry.kind() != EntityKind.MOB || !mob.alive() || mob.distanceTo(me) > RELEVANT_RADIUS + 16) continue;
+			Motion motion = motions.get(mob);
+			if (motion == null) {
+				motion = new Motion();
+				motions.put(mob, motion);
+			}
+			observeMovement(mob, motion, me, tick);
+		}
+		removeGoneMobs();
+		attributeDamage(mc, tick);
+	}
+
+	private void observeMovement(TrackedEntity mob, Motion motion, Vec3 me, long tick) {
+		if (motion.lastPos == null || !motion.lastPos.equals(mob.pos)) {
+			if (motion.lastPos != null) {
+				long elapsed = tick - motion.lastPosTick;
+				double speed = horizontalDistance(motion.lastPos, mob.pos) / Math.max(1, elapsed);
+				if (elapsed <= 40 && speed > 0.02 && speed < 1.5) {
+					knowledge.profile(mob.model()).recordSpeed(speed);
+					knowledge.markDirty();
+				}
+			}
+			motion.lastPos = mob.pos;
+			motion.lastPosTick = tick;
+		}
+		double distance = mob.distanceTo(me);
+		if (motion.sampledDistance < 0) {
+			motion.sampledDistance = distance;
+			motion.sampledTick = tick;
+		} else if (tick - motion.sampledTick >= APPROACH_SAMPLE_TICKS) {
+			motion.approachRate = (motion.sampledDistance - distance) / (tick - motion.sampledTick);
+			motion.approachMeasuredTick = tick;
+			motion.sampledDistance = distance;
+			motion.sampledTick = tick;
+		}
+	}
+
+	private void removeGoneMobs() {
+		Iterator<Map.Entry<TrackedEntity, Motion>> entries = motions.entrySet().iterator();
+		while (entries.hasNext()) {
+			if (!entries.next().getKey().alive()) entries.remove();
+		}
+	}
+
+	/** La vida baja poco después de un evento de daño: ese es el daño del golpe del agresor. */
+	private void attributeDamage(Minecraft mc, long tick) {
+		float health = mc.player.getHealth();
+		if (lastHealth >= 0 && health < lastHealth - 0.01f && pendingAttacker != null
+				&& tick - pendingDamageTick <= DAMAGE_ATTRIBUTION_TICKS) {
+			knowledge.profile(pendingAttacker.model()).recordHit(lastHealth - health, pendingAttackerDistance);
+			knowledge.markDirty();
+			pendingAttacker = null;
+		}
+		lastHealth = health;
+	}
+
+	/** Evento de daño recibido de un mob identificado. */
+	public void onHitReceived(TrackedEntity attacker, Vec3 playerPos, long tick) {
+		if (attacker == null) return;
+		pendingAttacker = attacker;
+		pendingAttackerDistance = attacker.distanceTo(playerPos);
+		pendingDamageTick = tick;
+		Motion motion = motions.get(attacker);
+		if (motion == null) {
+			motion = new Motion();
+			motions.put(attacker, motion);
+		}
+		long interval = tick - motion.lastHitTick;
+		if (interval > 3 && interval <= MAX_ATTACK_INTERVAL_TICKS) {
+			knowledge.profile(attacker.model()).recordAttackInterval(interval);
+			knowledge.markDirty();
+		}
+		motion.lastHitTick = tick;
+	}
+
+	public void recordKill(TrackedEntity mob, long ticksToKill) {
+		if (ticksToKill <= 0) return;
+		knowledge.profile(mob.model()).recordKill(ticksToKill);
+		knowledge.markDirty();
+	}
+
+	// ------------------------------------------------------------------ consultas
+
+	/** ¿El mob se está acercando al jugador (medido hace poco)? */
+	public boolean isApproaching(TrackedEntity mob, long tick) {
+		Motion motion = motions.get(mob);
+		return motion != null && tick - motion.approachMeasuredTick <= APPROACH_STALE_TICKS && motion.approachRate > APPROACH_MIN_RATE;
+	}
+
+	private boolean hitUsRecently(TrackedEntity mob, long tick) {
+		Motion motion = motions.get(mob);
+		return motion != null && tick - motion.lastHitTick <= RECENT_ATTACKER_TICKS;
+	}
+
+	/** Mobs dentro del radio que se están acercando al jugador. */
+	public List<TrackedEntity> approachingMobs(EntityScanner scanner, Vec3 me, double radius, long tick) {
+		List<TrackedEntity> result = new ArrayList<>();
+		for (TrackedEntity mob : scanner.all()) {
+			if (mob.entry.kind() == EntityKind.MOB && mob.alive() && mob.distanceTo(me) <= radius && isApproaching(mob, tick)) {
+				result.add(mob);
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * Estima la pelea contra el objetivo y todos los mobs relevantes: los que están en su rango de ataque, los que
+	 * nos han golpeado hace poco y los que se acercan.
+	 * @param target Objetivo con el que se pelea o se va a pelear (puede ser null)
+	 * @param engagedTicks Ticks que se lleva peleando con el objetivo
+	 */
+	public FightEstimator.Estimate assess(Minecraft mc, EntityScanner scanner, TrackedEntity target, double engagedTicks,
+										  double reserveRatio, double safetyFactor, long tick) {
+		Vec3 me = mc.player.position();
+		List<FightEstimator.Threat> threats = new ArrayList<>();
+		for (TrackedEntity mob : scanner.all()) {
+			if (mob.entry.kind() != EntityKind.MOB || !mob.alive()) continue;
+			double distance = mob.distanceTo(me);
+			if (distance > RELEVANT_RADIUS && mob != target) continue;
+			MobProfile profile = knowledge.profile(mob.model());
+			boolean relevant = mob == target || distance <= profile.attackRange + 0.5 || hitUsRecently(mob, tick)
+					|| isApproaching(mob, tick);
+			if (!relevant) continue;
+			threats.add(new FightEstimator.Threat(mob.model(), profile, distance, mob == target, mob == target ? engagedTicks : 0));
+		}
+		return FightEstimator.estimate(threats, mc.player.getHealth(), mc.player.getMaxHealth(), reserveRatio, safetyFactor);
+	}
+
+	private static double horizontalDistance(Vec3 a, Vec3 b) {
+		return Math.hypot(a.x - b.x, a.z - b.z);
+	}
+}

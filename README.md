@@ -61,6 +61,10 @@ Se aprenden solos: cuando muere/desaparece algo que has golpeado (tú o el bot),
 `minutesPerSpot`, `zoneExhaustedSeconds`, `farmRadius`, `spotCellSize`/`spotMinSightings` (tamaño de los spots
 automáticos y avistamientos mínimos), `showSpotRadius`, `autoDefendWhenIdle`, `sprint` / `sprintJump` (correr y
 correr saltando), `pathHeuristicWeight` (1.6; más alto = cálculo de rutas más rápido, caminos algo menos óptimos).
+Supervivencia: `preventiveRetreat` (estimar peleas y huir antes), `fightSafetyFactor` (1.3; más alto = más prudente),
+`safeZoneRadius` (24; zona segura = ningún mob a esa distancia se acerca), `useHealingItems`, `healItemHealthRatio`
+(0.5) y `healItemPrefixes` (cristales curativos del hotbar). Los perfiles aprendidos de cada mob se guardan en
+`config/saoautofarm/<servidor>/mobs.json` y se ven en `/saf dump`.
 
 `config/saoautofarm/catalog_overrides.json` permite corregir el catálogo de modelos (mismo formato que
 `src/main/resources/assets/saoautofarm/catalog.json`), por ejemplo para marcar un modelo como recurso:

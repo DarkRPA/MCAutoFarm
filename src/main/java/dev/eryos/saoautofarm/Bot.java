@@ -60,13 +60,17 @@ public final class Bot implements PlanContext {
 	}
 
 	/** Se llama al entrar a un servidor: cada servidor tiene sus propios datos. */
+	/** Perfiles de combate aprendidos de cada tipo de mob (por servidor). */
+	private dev.eryos.saoautofarm.combat.MobKnowledge mobs;
+
 	public void onJoin(Minecraft mc) {
 		ServerData sd = mc.getCurrentServer();
 		String server = sd != null ? sd.ip : "singleplayer";
 		server = server.toLowerCase().replaceAll("[^a-z0-9._-]", "_");
 		store = new ZoneStore(configDir.resolve(server), cfg, catalog::displayName);
 		learner = new DropLearner(store.drops(), store::markDirty);
-		combat = new CombatController(cfg, path, input, scanner, learner);
+		mobs = dev.eryos.saoautofarm.combat.MobKnowledge.load(configDir.resolve(server).resolve("mobs.json"));
+		combat = new CombatController(cfg, path, input, scanner, learner, new dev.eryos.saoautofarm.combat.ThreatAssessor(mobs));
 		harvester = new Harvester(cfg, path, input, combat, learner);
 		farm = new FarmController(cfg, scanner, path, combat, harvester);
 		lastZonesVersion = -1;
@@ -74,6 +78,7 @@ public final class Bot implements PlanContext {
 
 	public void onLeave() {
 		if (store != null) store.saveIfNeeded();
+		if (mobs != null) mobs.saveIfNeeded();
 		stopAll(null);
 		store = null;
 	}
@@ -135,7 +140,10 @@ public final class Bot implements PlanContext {
 				map.updateZones(dim, zones);
 			}
 		}
-		if (tick % 1200 == 0) store.saveIfNeeded();
+		if (tick % 1200 == 0) {
+			store.saveIfNeeded();
+			mobs.saveIfNeeded();
+		}
 	}
 
 	public void onPlayerDamaged(Entity cause) {

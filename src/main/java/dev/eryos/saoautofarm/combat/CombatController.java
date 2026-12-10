@@ -16,6 +16,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -47,6 +48,12 @@ public final class CombatController {
 	private static final int REGEN_STALL_SECONDS = 15;
 	/** Con la regeneración parada se continúa si la vida supera este múltiplo del umbral de huida. */
 	private static final double STALLED_RESUME_FACTOR = 1.6;
+	/** Cada cuántos ticks se estima la pelea en curso. */
+	private static final int ASSESS_INTERVAL_TICKS = 10;
+	/** Golpes recibidos en {@link #CORNERED_WINDOW_TICKS} huyendo para considerar que la huida no funciona. */
+	private static final int CORNERED_HITS = 3;
+	private static final int CORNERED_WINDOW_TICKS = 100;
+	private static final int HEAL_ITEM_COOLDOWN_TICKS = 60;
 	/** Cada cuántos ticks se recalcula el tramo de huida (rutas cortas que se actualizan a menudo). */
 	private static final int FLEE_REPLAN_TICKS = 20;
 	/** Radio en el que se tienen en cuenta los mobs al elegir hacia dónde huir. */
@@ -60,6 +67,7 @@ public final class CombatController {
 	private final EntityScanner scanner;
 	private final DropLearner learner;
 	private final CombatModeTracker combatMode = new CombatModeTracker();
+	private final ThreatAssessor threats;
 
 	private Phase phase = Phase.IDLE;
 	private TrackedEntity target;
@@ -86,12 +94,49 @@ public final class CombatController {
 	private long lastHealthGainTick;
 	private LocalPlayer knownPlayer;
 
-	public CombatController(ModConfig cfg, PathExecutor path, InputController input, EntityScanner scanner, DropLearner learner) {
+	/** Tick del primer golpe al objetivo actual (para medir cuánto se tarda en matarlo). */
+	private long targetFirstHitTick = -1;
+	private long lastTargetHitTick = -1000;
+	private long lastAssessTick = -1000;
+	private FightEstimator.Estimate lastEstimate;
+	/** Ticks de los golpes recibidos recientemente (para saber si la huida no está funcionando). */
+	private final ArrayDeque<Long> recentHitTicks = new ArrayDeque<>();
+	private long lastHealItemTick = -1000;
+	private int slotToRestore = -1;
+	private long restoreSlotTick;
+
+	public CombatController(ModConfig cfg, PathExecutor path, InputController input, EntityScanner scanner, DropLearner learner,
+							ThreatAssessor threats) {
 		this.cfg = cfg;
 		this.path = path;
 		this.input = input;
 		this.scanner = scanner;
 		this.learner = learner;
+		this.threats = threats;
+	}
+
+	public ThreatAssessor threats() {
+		return threats;
+	}
+
+	/** Última estimación de la pelea en curso (null si no se está peleando). */
+	public FightEstimator.Estimate lastEstimate() {
+		return lastEstimate;
+	}
+
+	/**
+	 * ¿Se puede pelear con este mob (teniendo en cuenta los que hay alrededor) sin bajar de la vida de reserva?
+	 * Se usa antes de empezar una pelea para no meterse en peleas perdidas.
+	 */
+	public boolean wouldWin(Minecraft mc, TrackedEntity candidate) {
+		if (!cfg.preventiveRetreat || mc.player == null) return true;
+		FightEstimator.Estimate estimate = threats.assess(mc, scanner, candidate, 0, cfg.retreatHealthRatio, cfg.fightSafetyFactor, tick);
+		return !estimate.shouldFlee();
+	}
+
+	/** Ignorar un mob durante un tiempo (p.ej. pelea que no se puede ganar). */
+	public void ignoreFor(TrackedEntity mob, int seconds) {
+		ignoredTargets.put(mob.key, tick + seconds * 20L);
 	}
 
 	public boolean active() {
@@ -124,7 +169,10 @@ public final class CombatController {
 	public void engage(TrackedEntity t, boolean defensive) {
 		if (t == null || isIgnored(t)) return;
 		if (phase == Phase.RETREAT || phase == Phase.RECOVER) return;
-		if (t != target) startChase();
+		if (t != target) {
+			startChase();
+			targetFirstHitTick = -1;
+		}
 		target = t;
 		threatPos = t.pos;
 		lastSeenTargetTick = tick;
@@ -136,7 +184,9 @@ public final class CombatController {
 	/** El jugador ha recibido daño. */
 	public void onDamaged(Minecraft mc, Entity cause) {
 		lastDamageTick = tick;
+		recentHitTicks.addLast(tick);
 		TrackedEntity attacker = findAttacker(mc, cause);
+		threats.onHitReceived(attacker, mc.player.position(), tick);
 		if (attacker != null) {
 			threat = attacker;
 			threatPos = attacker.pos;
@@ -156,14 +206,7 @@ public final class CombatController {
 					startChase();
 				}
 			}
-			case RECOVER -> {
-				// sólo se vuelve a huir con poca vida; con vida suficiente se planta cara
-				if (hp < cfg.retreatHealthRatio) startRetreat(mc);
-				else if (attacker != null) {
-					phase = Phase.IDLE;
-					engage(attacker, true);
-				}
-			}
+			case RECOVER -> startRetreat(mc); // la vida es lo primero: seguir huyendo
 			default -> {
 			}
 		}
@@ -183,11 +226,20 @@ public final class CombatController {
 		if (mc.player == null) return;
 		if (handleDeathOrRespawn(mc)) return;
 		removeExpiredIgnores();
-		if (phase == Phase.IDLE) return;
+		threats.tick(mc, scanner, tick);
+		restoreSlotAfterHealing(mc);
+		trimRecentHits();
+		if (phase == Phase.IDLE) {
+			lastEstimate = null;
+			return;
+		}
 		float hp = Actions.healthRatio(mc);
 		trackRegeneration(mc);
 
-		if (phase == Phase.ENGAGE && hp < cfg.retreatHealthRatio) startRetreat(mc);
+		if (phase == Phase.ENGAGE && hp < cfg.retreatHealthRatio) {
+			say(mc, "Vida por debajo del " + Math.round(cfg.retreatHealthRatio * 100) + "%: huyendo.");
+			startRetreat(mc);
+		}
 
 		switch (phase) {
 			case ENGAGE -> tickEngage(mc, hp);
@@ -221,6 +273,10 @@ public final class CombatController {
 	// ------------------------------------------------------------------ pelea
 
 	private void tickEngage(Minecraft mc, float hp) {
+		if (target != null && !target.alive() && targetFirstHitTick >= 0 && tick - lastTargetHitTick < 100) {
+			threats.recordKill(target, tick - targetFirstHitTick); // aprender cuánto se tarda en matarlo
+			targetFirstHitTick = -1;
+		}
 		if (target == null || !target.alive()) {
 			// ¿alguien más nos sigue atacando?
 			TrackedEntity other = (tick - lastDamageTick < 40) ? scanner.nearest(mc.player.position(), EntityKind.MOB, 6) : null;
@@ -240,8 +296,9 @@ public final class CombatController {
 			return;
 		}
 		if (chaseHasStalled(mc, dist)) return;
+		if (preventiveRetreatNeeded(mc)) return;
 		status = "Combate: " + target.entry.name() + (target.health() >= 0 ? " " + Math.round(target.health() * 100) + "%" : "")
-				+ " | vida " + Math.round(hp * 100) + "%";
+				+ " | vida " + Math.round(hp * 100) + "%" + riskText(mc);
 
 		if (dist > cfg.reach) {
 			// acercarse andando; el modo combate se activa ya cerca (con el arma en la mano)
@@ -279,6 +336,31 @@ public final class CombatController {
 	private void registerHit() {
 		learner.onHit(target, tick);
 		lastChaseProgressTick = tick;
+		lastTargetHitTick = tick;
+		if (targetFirstHitTick < 0) targetFirstHitTick = tick;
+	}
+
+	/**
+	 * Cada medio segundo se estima la pelea (objetivo + mobs en rango, que nos han golpeado o que se acercan). Si la
+	 * vida prevista al acabar queda por debajo de la reserva, se huye ya, aunque la vida aún sea alta.
+	 * @return true si se ha empezado a huir
+	 */
+	private boolean preventiveRetreatNeeded(Minecraft mc) {
+		if (tick - lastAssessTick < ASSESS_INTERVAL_TICKS) return false;
+		lastAssessTick = tick;
+		double engaged = targetFirstHitTick < 0 ? 0 : tick - targetFirstHitTick;
+		lastEstimate = threats.assess(mc, scanner, target, engaged, cfg.retreatHealthRatio, cfg.fightSafetyFactor, tick);
+		if (!cfg.preventiveRetreat || !lastEstimate.shouldFlee()) return false;
+		say(mc, String.format(java.util.Locale.ROOT, "Huida preventiva: %d mob(s), daño previsto %.0f con %.0f de vida.",
+				lastEstimate.threats(), lastEstimate.expectedDamage(), mc.player.getHealth()));
+		startRetreat(mc);
+		return true;
+	}
+
+	private String riskText(Minecraft mc) {
+		if (lastEstimate == null) return "";
+		double predicted = Math.max(0, lastEstimate.predictedHealth()) / Math.max(1, mc.player.getMaxHealth());
+		return " | prevista " + Math.round(predicted * 100) + "%";
 	}
 
 	private void startChase() {
@@ -378,9 +460,15 @@ public final class CombatController {
 	 */
 	private void tickRetreat(Minecraft mc, float hp) {
 		exitCombatMode(mc);
+		useHealingItemIfNeeded(mc, hp);
 		double threatDistance = threatDistance(mc);
-		boolean aggroLost = tick - lastDamageTick > cfg.aggroLossSeconds * 20L && threatDistance > cfg.aggroSafeDistance;
-		status = "Huyendo (" + Math.round(hp * 100) + "%)" + (threatDistance < 1000 ? " mob a " + Math.round(threatDistance) + " m" : "");
+		int approaching = threats.approachingMobs(scanner, mc.player.position(), cfg.safeZoneRadius, tick).size();
+		// zona segura: sin daño reciente, el agresor lejos y ningún mob cercano acercándose
+		boolean aggroLost = tick - lastDamageTick > cfg.aggroLossSeconds * 20L && threatDistance > cfg.aggroSafeDistance
+				&& approaching == 0;
+		status = "Huyendo (" + Math.round(hp * 100) + "%)" + (threatDistance < 1000 ? " mob a " + Math.round(threatDistance) + " m" : "")
+				+ (approaching > 0 ? ", " + approaching + " acercándose" : "");
+		if (fleeingIsFailing(mc)) return;
 		if (aggroLost) {
 			path.stop();
 			path.setAvoidPoints(List.of(), 0);
@@ -400,14 +488,13 @@ public final class CombatController {
 	private void tickRecover(Minecraft mc, float hp) {
 		input.reset();
 		exitCombatMode(mc);
+		useHealingItemIfNeeded(mc, hp);
 		status = "Recuperando vida " + Math.round(hp * 100) + "%";
-		// el mob ha vuelto a por nosotros
-		if (threatDistance(mc) < AGGRO_RETURN_DISTANCE && threat != null && threat.alive()) {
-			if (hp < cfg.retreatHealthRatio) startRetreat(mc);
-			else {
-				phase = Phase.IDLE;
-				engage(threat, true);
-			}
+		// la zona deja de ser segura si algún mob cercano viene hacia nosotros o el agresor vuelve
+		boolean threatBack = threatDistance(mc) < AGGRO_RETURN_DISTANCE;
+		boolean mobApproaching = !threats.approachingMobs(scanner, mc.player.position(), cfg.safeZoneRadius, tick).isEmpty();
+		if (threatBack || mobApproaching) {
+			startRetreat(mc);
 			return;
 		}
 		boolean healed = hp >= cfg.resumeHealthRatio - 1e-3;
@@ -420,6 +507,54 @@ public final class CombatController {
 			target = null;
 			threat = null;
 		}
+	}
+
+	/**
+	 * Si huyendo nos siguen golpeando a menudo (el mob es más rápido), huir no sirve: si la estimación dice que se
+	 * gana la pelea contra el agresor, se planta cara; si no, se sigue huyendo.
+	 * @return true si se ha pasado a pelear
+	 */
+	private boolean fleeingIsFailing(Minecraft mc) {
+		if (recentHitTicks.size() < CORNERED_HITS || threat == null || !threat.alive()) return false;
+		FightEstimator.Estimate estimate = threats.assess(mc, scanner, threat, 0, 0.05, 1.0, tick);
+		if (estimate.shouldFlee()) return false;
+		say(mc, "No se puede escapar de " + threat.entry.name() + ": se pelea.");
+		path.setAvoidPoints(List.of(), 0);
+		phase = Phase.IDLE;
+		recentHitTicks.clear();
+		engage(threat, true);
+		return true;
+	}
+
+	private void trimRecentHits() {
+		while (!recentHitTicks.isEmpty() && tick - recentHitTicks.peekFirst() > CORNERED_WINDOW_TICKS) recentHitTicks.removeFirst();
+	}
+
+	/**
+	 * Con poca vida, huyendo o recuperándose, se usa un objeto de curación del hotbar (cristal curativo). Fuera del
+	 * modo combate, porque en él las teclas del hotbar lanzan skills.
+	 */
+	private void useHealingItemIfNeeded(Minecraft mc, float hp) {
+		if (!cfg.useHealingItems || hp >= cfg.healItemHealthRatio || tick - lastHealItemTick < HEAL_ITEM_COOLDOWN_TICKS) return;
+		if (combatMode.isOn(mc) || !combatMode.settled(tick) || slotToRestore >= 0) return;
+		int slot = -1;
+		for (String prefix : cfg.healItemPrefixes) {
+			slot = Items2.hotbarSlot(mc.player, prefix);
+			if (slot >= 0) break;
+		}
+		if (slot < 0) return;
+		slotToRestore = mc.player.getInventory().getSelectedSlot();
+		restoreSlotTick = tick + 5;
+		Actions.selectSlot(mc, slot);
+		Actions.useItem(mc);
+		lastHealItemTick = tick;
+		say(mc, "Usando objeto de curación (vida " + Math.round(hp * 100) + "%).");
+	}
+
+	private void restoreSlotAfterHealing(Minecraft mc) {
+		if (slotToRestore < 0 || tick < restoreSlotTick) return;
+		Actions.selectSlot(mc, slotToRestore);
+		slotToRestore = -1;
 	}
 
 	private double threatDistance(Minecraft mc) {

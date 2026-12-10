@@ -133,6 +133,18 @@ public final class Commands {
 			out.append(i).append(": ").append(st.isEmpty() ? "-" : dev.eryos.saoautofarm.util.Items2.key(st) + " \"" + st.getHoverName().getString() + "\""
 					+ (p.getCooldowns().isOnCooldown(st) ? " (cooldown)" : "")).append('\n');
 		}
+		if (bot.ready()) {
+			out.append("\n== Perfiles de mobs aprendidos\n");
+			for (var entry : bot.combat().threats().knowledge().all().entrySet()) {
+				var profile = entry.getValue();
+				out.append(String.format(java.util.Locale.ROOT,
+						"%s: daño/golpe=%.1f (%d golpes) cadencia=%.0f ticks alcance=%.1f velocidad=%.2f b/t tiempoMatar=%.0f ticks (%d muertes)%n",
+						entry.getKey(), profile.damagePerHit, profile.hitsReceived, profile.attackIntervalTicks, profile.attackRange,
+						profile.moveSpeed, profile.ticksToKill, profile.kills));
+			}
+			var estimate = bot.combat().lastEstimate();
+			if (estimate != null) out.append("estimacionPelea=").append(estimate).append('\n');
+		}
 		out.append("skillsEnHotbar=").append(dev.eryos.saoautofarm.control.Actions.hotbarShowsSkills(mc)).append('\n');
 		if (bot.ready()) out.append("modoCombateSegunBot=").append(bot.combat().inCombatMode(mc)).append('\n');
 		// pistas para detectar el modo combate: componentes del item en mano, mano secundaria y efectos
