@@ -270,8 +270,11 @@ public final class FarmController {
 			// un spot manual sin avistamientos acepta cualquier mob/recurso
 			if (!zone.models.containsKey(t.model()) && !(zone.manual && zone.models.isEmpty())) continue;
 			if (preferred != null && !preferred.isEmpty() && !preferred.contains(t.model())) continue;
-			// cualquier objetivo del spot (el más cercano primero); el spot se agota cuando no queda ninguno
-			if (zone.distanceTo(t.pos.x, t.pos.z) > zone.radius + cfg.farmRadius) continue;
+			// recursos: los del spot (no se mueven). Mobs: también los de ese tipo que estén cerca del jugador, porque
+			// se desplazan y reaparecen en otros sitios; el spot sólo indica dónde suelen estar.
+			boolean inSpot = zone.distanceTo(t.pos.x, t.pos.z) <= zone.radius + cfg.farmRadius;
+			boolean huntable = t.entry.kind() == EntityKind.MOB && t.distanceTo(me) <= cfg.mobHuntRadius;
+			if (!inSpot && !huntable) continue;
 			double score = t.distanceTo(me);
 			if (t.entry.isBoss()) score += 1000; // los jefes sólo si no hay otra cosa
 			if (score < bestScore) {

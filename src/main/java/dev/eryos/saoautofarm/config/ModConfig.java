@@ -29,6 +29,8 @@ public final class ModConfig {
 	// --- movimiento
 	public int pathMaxNodes = 40_000;
 	public boolean sprint = true;
+	/** Distancia al jugador a la que se buscan mobs del tipo del spot aunque estén fuera de él. */
+	public double mobHuntRadius = 48;
 	/** Correr saltando en tramos rectos y despejados. */
 	public boolean sprintJump = true;
 	/** Peso de la heurística A*: 1 = camino óptimo (lento); 1.5-2 = cálculo mucho más rápido. */

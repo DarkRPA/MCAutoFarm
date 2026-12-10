@@ -132,7 +132,15 @@ public final class Commands {
 			out.append(i).append(": ").append(st.isEmpty() ? "-" : dev.eryos.saoautofarm.util.Items2.key(st) + " \"" + st.getHoverName().getString() + "\""
 					+ (p.getCooldowns().isOnCooldown(st) ? " (cooldown)" : "")).append('\n');
 		}
-		out.append("modoCombateDetectado=").append(dev.eryos.saoautofarm.control.Actions.inCombatMode(mc)).append('\n');
+		out.append("skillsEnHotbar=").append(dev.eryos.saoautofarm.control.Actions.hotbarShowsSkills(mc)).append('\n');
+		if (bot.ready()) out.append("modoCombateSegunBot=").append(bot.combat().inCombatMode(mc)).append('\n');
+		// pistas para detectar el modo combate: componentes del item en mano, mano secundaria y efectos
+		String held = p.getMainHandItem().getComponents().toString();
+		out.append("itemEnMano=").append(held.length() > 600 ? held.substring(0, 600) + "…" : held).append('\n');
+		out.append("manoSecundaria=").append(p.getOffhandItem().isEmpty() ? "-" : dev.eryos.saoautofarm.util.Items2.key(p.getOffhandItem())).append('\n');
+		StringBuilder effects = new StringBuilder();
+		for (var effect : p.getActiveEffects()) effects.append(effect.getEffect().getRegisteredName()).append(' ');
+		out.append("efectos=").append(effects.isEmpty() ? "-" : effects.toString().trim()).append('\n');
 		out.append("apuntando=").append(mc.crosshairPickEntity == null ? "-" : describe(mc.crosshairPickEntity, mc)).append('\n');
 		if (bot.ready()) {
 			out.append("avistamientos=").append(bot.store().sightingCount(bot.dimension())).append(" zonas=").append(bot.zones().size()).append('\n');

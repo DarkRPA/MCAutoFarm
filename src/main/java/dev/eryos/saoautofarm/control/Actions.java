@@ -35,8 +35,11 @@ public final class Actions {
 		mc.player.getInventory().setSelectedSlot(slot);
 	}
 
-	/** En modo combate el servidor sustituye el hotbar por los iconos de skills. */
-	public static boolean inCombatMode(Minecraft mc) {
+	/**
+	 * ¿El hotbar muestra iconos de skills? Si el servidor lo hace, confirma el modo combate; si no aparecen no
+	 * significa que no se esté en modo combate (ver {@code CombatModeTracker}).
+	 */
+	public static boolean hotbarShowsSkills(Minecraft mc) {
 		for (int i = 0; i < 9; i++) {
 			String k = Items2.key(mc.player.getInventory().getItem(i));
 			if (k != null && k.startsWith(SKILL_PREFIX)) return true;

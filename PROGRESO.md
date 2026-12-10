@@ -54,8 +54,19 @@ Hecho y con tests (23): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
    - Atasco: a los 10 ticks salta y se mueve de lado; a los 30 marca el bloque de delante como obstáculo (solo para
      ese viaje) y recalcula.
 
+8. **Combate en farmeo:**
+   - Bucle activar/desactivar modo combate: el hotbar NO muestra iconos `saoworld:skills/` (al menos en el dump),
+     así que la detección siempre decía "fuera" y se repetía el clic. Ahora `combat/CombatModeTracker` recuerda el
+     estado según sus propios clics (los iconos de skills, si aparecen, lo confirman). Se camina hasta el mob y el
+     modo se activa a < 7 bloques.
+   - Mobs: el spot sólo indica dónde suelen estar; se cazan mobs del tipo del spot a ≤ `mobHuntRadius` (48) del
+     jugador aunque estén fuera del spot, también durante el viaje.
+   - `/saf dump` añade `modoCombateSegunBot`, componentes del item en mano, mano secundaria y efectos para
+     descubrir cómo detectar el modo combate.
+
 ## Pendiente
+- **Skills:** sin iconos de skills en el hotbar el bot no lanza skills (sólo ataque básico). Falta un `/saf dump`
+  hecho EN modo combate para ver qué cambia y cómo se lanzan.
 - Probar en juego los cambios anteriores (talar robles con plan por recursos, rotación).
-- `/saf dump` en modo combate para confirmar el lanzamiento de skills.
 - **Deuda técnica:** `AGENTS.md` prohíbe lambdas; el código nuevo ya no las usa, pero quedan ~120 en código
   anterior (sobre todo `ui/FarmScreen`, `drops/DropStats`, `ui/Commands`, `zones/ZoneStore`, `combat/CombatController`).

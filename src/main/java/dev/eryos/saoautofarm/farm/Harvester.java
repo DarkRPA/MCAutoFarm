@@ -97,7 +97,7 @@ public final class Harvester {
 		status = "Recolectando " + target.entry.name();
 
 		// las herramientas no están en el hotbar en modo combate
-		if (Actions.inCombatMode(mc)) {
+		if (combat.inCombatMode(mc)) {
 			combat.exitCombatMode(mc);
 			input.reset();
 			return Result.RUNNING;

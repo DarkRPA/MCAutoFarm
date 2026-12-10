@@ -32,7 +32,10 @@ public final class CombatController {
 	private TrackedEntity target;
 	private Vec3 threatPos;
 	private long lastDamageTick, lastSeenTargetTick, tick;
-	private long lastCastTick = -1000, lastToggleTick = -1000;
+	private long lastCastTick = -1000;
+	private final CombatModeTracker combatMode = new CombatModeTracker();
+	/** Distancia al objetivo a la que se activa el modo combate (antes se camina sin él). */
+	private static final double COMBAT_MODE_DISTANCE = 7;
 	private final long[] slotReadyAt = new long[9];
 	private int nextSkill;
 	/** true si el último engage vino de un ataque recibido (defensa) y no del farmeo. */
@@ -181,9 +184,9 @@ public final class CombatController {
 		status = "Combate: " + target.entry.name() + (target.health() >= 0 ? " " + Math.round(target.health() * 100) + "%" : "")
 				+ " | vida " + Math.round(hp * 100) + "%";
 
-		if (!ensureCombatMode(mc)) return;
-
 		if (dist > cfg.reach) {
+			// acercarse andando; el modo combate se activa ya cerca (con el arma en la mano)
+			if (dist < COMBAT_MODE_DISTANCE) prepareCombatMode(mc);
 			path.goTo(target.pos, cfg.reach - 0.6);
 			path.tick(mc); // el ejecutor orienta la cámara hacia el camino
 			if (path.status() == PathExecutor.Status.FAILED) {
@@ -196,6 +199,7 @@ public final class CombatController {
 		path.stop();
 		input.reset();
 		float err = InputController.lookAt(mc, target.aimPoint(), 40f);
+		if (!prepareCombatMode(mc)) return;
 		if (err > 12f) return;
 
 		if (tick - lastCastTick >= cfg.skillCastIntervalTicks && castSkill(mc)) {
@@ -228,10 +232,12 @@ public final class CombatController {
 		return false;
 	}
 
-	/** Equipa el arma y activa el modo combate. Devuelve true cuando ya está listo. */
-	private boolean ensureCombatMode(Minecraft mc) {
-		if (Actions.inCombatMode(mc)) return true;
-		if (tick - lastToggleTick < 15) return false; // esperando a que el servidor cambie el hotbar
+	/**
+	 * Equipa el arma y activa el modo combate con un único clic derecho.
+	 * @return true cuando ya se puede pelear (modo activo y tiempo de espera del servidor cumplido)
+	 */
+	private boolean prepareCombatMode(Minecraft mc) {
+		if (combatMode.isOn(mc)) return combatMode.settled(tick);
 		int weapon = Items2.hotbarSlot(mc.player, ToolKind.SWORD.itemModelPrefix);
 		if (weapon < 0) {
 			status = "¡No hay arma (armes:*) en el hotbar!";
@@ -241,16 +247,23 @@ public final class CombatController {
 			Actions.selectSlot(mc, weapon);
 			return false;
 		}
-		Actions.useItem(mc);
-		lastToggleTick = tick;
+		combatMode.turnOn(mc, tick);
 		return false;
 	}
 
-	/** Sale del modo combate (clic derecho otra vez). */
+	/** ¿Está activo el modo combate? */
+	public boolean inCombatMode(Minecraft mc) {
+		return combatMode.isOn(mc);
+	}
+
+	/** Sale del modo combate (clic derecho otra vez), sólo si lo está. */
 	public void exitCombatMode(Minecraft mc) {
-		if (!Actions.inCombatMode(mc) || tick - lastToggleTick < 15) return;
-		Actions.useItem(mc);
-		lastToggleTick = tick;
+		combatMode.turnOff(mc, tick);
+	}
+
+	/** El jugador ha cambiado de modo a mano: no suponer nada. */
+	public void forgetCombatMode() {
+		combatMode.forget();
 	}
 
 	private void finish() {
