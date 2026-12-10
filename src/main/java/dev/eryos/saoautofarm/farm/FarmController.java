@@ -106,6 +106,12 @@ public final class FarmController {
 	public void tick(Minecraft mc, long gameTick, PlanContext ctx) {
 		tick = gameTick;
 		if (state == State.IDLE || mc.player == null) return;
+		if (mc.player.isDeadOrDying()) { // pantalla de muerte: esperar a reaparecer y seguir con el plan
+			harvester.cancel();
+			path.stop();
+			status = "Muerto, esperando a reaparecer";
+			return;
+		}
 		if (combat.active()) {
 			harvester.cancel();
 			status = "";
@@ -266,6 +272,7 @@ public final class FarmController {
 		double bestScore = Double.MAX_VALUE;
 		for (TrackedEntity t : scanner.all()) {
 			if (!t.entry.kind().farmable() || !t.alive() || blacklist.containsKey(t.key)) continue;
+			if (combat.isIgnored(t)) continue; // mob inalcanzable
 			if (ctx.drops().isDepleted(t.model(), t.fingerprint)) continue; // árbol talado, mineral vacío...
 			// un spot manual sin avistamientos acepta cualquier mob/recurso
 			if (!zone.models.containsKey(t.model()) && !(zone.manual && zone.models.isEmpty())) continue;

@@ -69,6 +69,16 @@ Hecho y con tests (25): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
    ejecutor usa el último nivel pisado mientras está en el aire, sigue la línea del tramo con "persecución pura"
    (vuelve a la línea si se desvía), no salta contra paredes ≥ 2 y detecta atascos por avance horizontal.
 
+10. **Huida, muerte y mobs inalcanzables** (`combat/CombatController` reescrito):
+   - Huida hasta perder el agro: sin daño `aggroLossSeconds` (8) y mob a > `aggroSafeDistance` (16); si llega al
+     punto y aún hay agro sigue huyendo desde la posición actual del mob; si el camino falla prueba otros ángulos.
+   - Recuperación: si nos atacan con vida ≥ umbral de huida, se pelea (antes volvía a huir en bucle). Si la vida no
+     sube en 15 s (servidor sin regeneración) se continúa con vida ≥ 1,6 × umbral.
+   - Muerte/reaparición: se reinicia el combate y el modo combate; el farmeo espera en la pantalla de muerte y
+     sigue con el plan al reaparecer.
+   - Persecución sin golpes ni acercamiento en `unreachableTargetSeconds` (20) → mob ignorado
+     `unreachableIgnoreSeconds` (120) y cambio de objetivo.
+
 ## Pendiente
 - **Skills:** sin iconos de skills en el hotbar el bot no lanza skills (sólo ataque básico). Falta un `/saf dump`
   hecho EN modo combate para ver qué cambia y cómo se lanzan.

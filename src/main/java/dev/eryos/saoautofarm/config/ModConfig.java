@@ -52,6 +52,14 @@ public final class ModConfig {
 	public double retreatHealthRatio = 0.25;
 	public double resumeHealthRatio = 1.0;
 	public double retreatDistance = 28;
+	/** Huida: segundos sin recibir daño para considerar perdido el agro del mob. */
+	public int aggroLossSeconds = 8;
+	/** Huida: distancia mínima al mob para considerar perdido el agro. */
+	public double aggroSafeDistance = 16;
+	/** Persecución: segundos sin golpear ni acercarse al mob para darlo por inalcanzable. */
+	public int unreachableTargetSeconds = 20;
+	/** Segundos que se ignora un mob inalcanzable. */
+	public int unreachableIgnoreSeconds = 120;
 	/** Ticks mínimos entre dos skills. */
 	public int skillCastIntervalTicks = 12;
 	/** Enfriamiento asumido de cada slot si el servidor no envía cooldown de item. */

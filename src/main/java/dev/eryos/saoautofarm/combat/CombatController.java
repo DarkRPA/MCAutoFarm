@@ -11,36 +11,71 @@ import dev.eryos.saoautofarm.drops.DropLearner;
 import dev.eryos.saoautofarm.path.PathExecutor;
 import dev.eryos.saoautofarm.util.Items2;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
 
 /**
  * Combate automático con las skills de la espada:
  * equipar arma -> clic derecho (modo combate) -> teclas del hotbar lanzan skills; ataque básico de relleno.
- * Por debajo de {@link ModConfig#retreatHealthRatio} huye y espera a {@link ModConfig#resumeHealthRatio}.
+ * <ul>
+ *   <li>Por debajo de {@link ModConfig#retreatHealthRatio} huye hasta perder el agro del mob (sin daño durante
+ *   {@link ModConfig#aggroLossSeconds} y el mob lejos) y después espera a recuperar vida.</li>
+ *   <li>Si se muere, el combate se reinicia por completo al reaparecer.</li>
+ *   <li>Si persigue a un mob durante {@link ModConfig#unreachableTargetSeconds} sin golpearlo ni acercarse, lo da
+ *   por inalcanzable y lo ignora un rato.</li>
+ * </ul>
  */
 public final class CombatController {
 	public enum Phase {IDLE, ENGAGE, RETREAT, RECOVER}
+
+	/** Distancia al objetivo a la que se activa el modo combate (antes se camina sin él). */
+	private static final double COMBAT_MODE_DISTANCE = 7;
+	/** Acercarse al menos esto (bloques) al objetivo cuenta como progreso en la persecución. */
+	private static final double CHASE_PROGRESS_STEP = 1.0;
+	/** Si el mob que nos perseguía vuelve a estar tan cerca durante la recuperación, se ha recuperado el agro. */
+	private static final double AGGRO_RETURN_DISTANCE = 8;
+	/** Segundos sin ganar vida para considerar que la regeneración se ha parado. */
+	private static final int REGEN_STALL_SECONDS = 15;
+	/** Con la regeneración parada se continúa si la vida supera este múltiplo del umbral de huida. */
+	private static final double STALLED_RESUME_FACTOR = 1.6;
+	/** Ángulos (grados) que se prueban para huir si el camino directo falla. */
+	private static final int[] FLEE_ANGLES = {0, 45, -45, 90, -90, 135, -135};
 
 	private final ModConfig cfg;
 	private final PathExecutor path;
 	private final InputController input;
 	private final EntityScanner scanner;
 	private final DropLearner learner;
+	private final CombatModeTracker combatMode = new CombatModeTracker();
 
 	private Phase phase = Phase.IDLE;
 	private TrackedEntity target;
+	/** Mob del que se huye (para saber si sigue persiguiendo). */
+	private TrackedEntity threat;
 	private Vec3 threatPos;
-	private long lastDamageTick, lastSeenTargetTick, tick;
+	private long lastDamageTick = -100000, lastSeenTargetTick, tick;
 	private long lastCastTick = -1000;
-	private final CombatModeTracker combatMode = new CombatModeTracker();
-	/** Distancia al objetivo a la que se activa el modo combate (antes se camina sin él). */
-	private static final double COMBAT_MODE_DISTANCE = 7;
 	private final long[] slotReadyAt = new long[9];
 	private int nextSkill;
 	/** true si el último engage vino de un ataque recibido (defensa) y no del farmeo. */
 	private boolean defensive;
 	private String status = "";
+
+	/** Persecución: último tick con golpe o acercamiento, y mejor distancia conseguida. */
+	private long lastChaseProgressTick;
+	private double bestChaseDistance;
+	/** Mobs inalcanzables -> tick hasta el que se ignoran. */
+	private final Map<String, Long> ignoredTargets = new HashMap<>();
+
+	private int fleeAttempt;
+	private float lastHealth;
+	private long lastHealthGainTick;
+	private LocalPlayer knownPlayer;
 
 	public CombatController(ModConfig cfg, PathExecutor path, InputController input, EntityScanner scanner, DropLearner learner) {
 		this.cfg = cfg;
@@ -70,10 +105,17 @@ public final class CombatController {
 		return status;
 	}
 
+	/** ¿Se debe ignorar este mob (marcado como inalcanzable hace poco)? */
+	public boolean isIgnored(TrackedEntity t) {
+		Long until = ignoredTargets.get(t.key);
+		return until != null && until > tick;
+	}
+
 	/** Atacar un objetivo concreto (farmeo de mobs). */
 	public void engage(TrackedEntity t, boolean defensive) {
-		if (t == null) return;
+		if (t == null || isIgnored(t)) return;
 		if (phase == Phase.RETREAT || phase == Phase.RECOVER) return;
+		if (t != target) startChase();
 		target = t;
 		threatPos = t.pos;
 		lastSeenTargetTick = tick;
@@ -85,25 +127,34 @@ public final class CombatController {
 	/** El jugador ha recibido daño. */
 	public void onDamaged(Minecraft mc, Entity cause) {
 		lastDamageTick = tick;
-		TrackedEntity t = scanner.byHitbox(cause);
-		if (t == null && cause != null && cause != mc.player) {
-			t = scanner.nearest(cause.position(), EntityKind.MOB, 4);
+		TrackedEntity attacker = findAttacker(mc, cause);
+		if (attacker != null) {
+			threat = attacker;
+			threatPos = attacker.pos;
+		} else if (cause != null) {
+			threatPos = cause.position();
 		}
-		if (t == null) t = scanner.nearest(mc.player.position(), EntityKind.MOB, 8);
-		if (t != null) threatPos = t.pos;
-		else if (cause != null) threatPos = cause.position();
+		float hp = Actions.healthRatio(mc);
 
 		switch (phase) {
 			case IDLE -> {
-				if (t != null) engage(t, true);
+				if (attacker != null) engage(attacker, true);
 			}
 			case ENGAGE -> {
 				// si nos pega otro mob mientras peleamos con un objetivo lejano, cambiar al agresor
-				if (t != null && target != null && t != target && target.distanceTo(mc.player.position()) > cfg.reach + 2) {
-					target = t;
+				if (attacker != null && target != null && attacker != target && target.distanceTo(mc.player.position()) > cfg.reach + 2) {
+					target = attacker;
+					startChase();
 				}
 			}
-			case RECOVER -> startRetreat(mc); // nos han alcanzado: seguir huyendo
+			case RECOVER -> {
+				// sólo se vuelve a huir con poca vida; con vida suficiente se planta cara
+				if (hp < cfg.retreatHealthRatio) startRetreat(mc);
+				else if (attacker != null) {
+					phase = Phase.IDLE;
+					engage(attacker, true);
+				}
+			}
 			default -> {
 			}
 		}
@@ -112,63 +163,60 @@ public final class CombatController {
 	public void stop(Minecraft mc) {
 		phase = Phase.IDLE;
 		target = null;
+		threat = null;
 		path.stop();
 		input.reset();
 	}
 
 	public void tick(Minecraft mc, long gameTick) {
 		tick = gameTick;
-		if (phase == Phase.IDLE || mc.player == null) return;
+		if (mc.player == null) return;
+		if (handleDeathOrRespawn(mc)) return;
+		removeExpiredIgnores();
+		if (phase == Phase.IDLE) return;
 		float hp = Actions.healthRatio(mc);
+		trackRegeneration(mc);
 
-		if (phase == Phase.ENGAGE && hp < cfg.retreatHealthRatio) {
-			startRetreat(mc);
-		}
+		if (phase == Phase.ENGAGE && hp < cfg.retreatHealthRatio) startRetreat(mc);
 
 		switch (phase) {
 			case ENGAGE -> tickEngage(mc, hp);
-			case RETREAT -> {
-				status = "Huyendo (" + Math.round(hp * 100) + "%)";
-				exitCombatMode(mc);
-				path.tick(mc);
-				if (path.status() == PathExecutor.Status.ARRIVED || path.status() == PathExecutor.Status.FAILED) {
-					path.stop();
-					phase = Phase.RECOVER;
-				}
-			}
-			case RECOVER -> {
-				status = "Recuperando vida " + Math.round(hp * 100) + "%";
-				input.reset();
-				exitCombatMode(mc);
-				if (hp >= cfg.resumeHealthRatio - 1e-3) {
-					status = "";
-					phase = Phase.IDLE;
-					target = null;
-				}
-			}
+			case RETREAT -> tickRetreat(mc, hp);
+			case RECOVER -> tickRecover(mc, hp);
 			default -> {
 			}
 		}
 	}
 
-	private void startRetreat(Minecraft mc) {
-		phase = Phase.RETREAT;
-		Vec3 me = mc.player.position();
-		Vec3 from = threatPos != null ? threatPos : (target != null ? target.pos : me);
-		Vec3 dir = me.subtract(from);
-		dir = new Vec3(dir.x, 0, dir.z);
-		if (dir.lengthSqr() < 0.01) dir = new Vec3(mc.player.getLookAngle().x, 0, mc.player.getLookAngle().z).scale(-1);
-		dir = dir.normalize();
-		Vec3 flee = me.add(dir.scale(cfg.retreatDistance));
-		path.goTo(flee, 3);
+	// ------------------------------------------------------------------ muerte
+
+	/**
+	 * Al morir (o reaparecer, que crea un jugador nuevo) se olvida todo el combate: si no, se quedaba en modo huida
+	 * o recuperación para siempre.
+	 * @return true si el jugador está muerto y no hay que hacer nada más este tick
+	 */
+	private boolean handleDeathOrRespawn(Minecraft mc) {
+		boolean respawned = knownPlayer != null && knownPlayer != mc.player;
+		knownPlayer = mc.player;
+		if (mc.player.isDeadOrDying() || respawned) {
+			if (phase != Phase.IDLE) say(mc, "Muerte detectada: combate reiniciado.");
+			stop(mc);
+			combatMode.forget(); // al reaparecer no se está en modo combate
+			lastDamageTick = -100000;
+			return mc.player.isDeadOrDying();
+		}
+		return false;
 	}
+
+	// ------------------------------------------------------------------ pelea
 
 	private void tickEngage(Minecraft mc, float hp) {
 		if (target == null || !target.alive()) {
 			// ¿alguien más nos sigue atacando?
 			TrackedEntity other = (tick - lastDamageTick < 40) ? scanner.nearest(mc.player.position(), EntityKind.MOB, 6) : null;
-			if (other != null) {
+			if (other != null && !isIgnored(other)) {
 				target = other;
+				startChase();
 			} else {
 				finish();
 				return;
@@ -181,6 +229,7 @@ public final class CombatController {
 			finish();
 			return;
 		}
+		if (chaseHasStalled(mc, dist)) return;
 		status = "Combate: " + target.entry.name() + (target.health() >= 0 ? " " + Math.round(target.health() * 100) + "%" : "")
 				+ " | vida " + Math.round(hp * 100) + "%";
 
@@ -190,9 +239,8 @@ public final class CombatController {
 			path.goTo(target.pos, cfg.reach - 0.6);
 			path.tick(mc); // el ejecutor orienta la cámara hacia el camino
 			if (path.status() == PathExecutor.Status.FAILED) {
-				// inaccesible: si somos atacados seguimos esperando cerca, si no abandonar
 				path.stop();
-				if (!defensive) finish();
+				giveUpTarget(mc, "no hay camino");
 			}
 			return;
 		}
@@ -204,7 +252,7 @@ public final class CombatController {
 
 		if (tick - lastCastTick >= cfg.skillCastIntervalTicks && castSkill(mc)) {
 			lastCastTick = tick;
-			learner.onHit(target, tick);
+			registerHit();
 			return;
 		}
 		if (cfg.basicAttack && mc.player.getAttackStrengthScale(0.5f) >= 0.95f) {
@@ -213,9 +261,42 @@ public final class CombatController {
 			boolean ok = target.pickableHitbox() ? under == target.hitbox : under == null || scanner.byHitbox(under) == target;
 			if (ok) {
 				Actions.clickAttack(mc);
-				learner.onHit(target, tick);
+				registerHit();
 			}
 		}
+	}
+
+	private void registerHit() {
+		learner.onHit(target, tick);
+		lastChaseProgressTick = tick;
+	}
+
+	private void startChase() {
+		lastChaseProgressTick = tick;
+		bestChaseDistance = Double.MAX_VALUE;
+	}
+
+	/**
+	 * Mob inalcanzable (aparecido en un sitio imposible): si en {@link ModConfig#unreachableTargetSeconds} no se le ha
+	 * golpeado ni el jugador se ha acercado, se cambia de objetivo.
+	 * @return true si se ha abandonado el objetivo
+	 */
+	private boolean chaseHasStalled(Minecraft mc, double distance) {
+		if (distance < bestChaseDistance - CHASE_PROGRESS_STEP) {
+			bestChaseDistance = distance;
+			lastChaseProgressTick = tick;
+		}
+		if (tick - lastChaseProgressTick < cfg.unreachableTargetSeconds * 20L) return false;
+		giveUpTarget(mc, "sin golpes ni avance en " + cfg.unreachableTargetSeconds + " s");
+		return true;
+	}
+
+	private void giveUpTarget(Minecraft mc, String reason) {
+		if (target != null) {
+			ignoredTargets.put(target.key, tick + cfg.unreachableIgnoreSeconds * 20L);
+			say(mc, target.entry.name() + " inalcanzable (" + reason + "), cambio de objetivo.");
+		}
+		finish();
 	}
 
 	private boolean castSkill(Minecraft mc) {
@@ -231,6 +312,110 @@ public final class CombatController {
 		}
 		return false;
 	}
+
+	// ------------------------------------------------------------------ huida y recuperación
+
+	private void startRetreat(Minecraft mc) {
+		phase = Phase.RETREAT;
+		target = null;
+		fleeAttempt = 0;
+		fleeFromThreat(mc);
+	}
+
+	/** Busca un punto alejado del mob; si el camino falla se prueba con otros ángulos. */
+	private void fleeFromThreat(Minecraft mc) {
+		Vec3 me = mc.player.position();
+		Vec3 from = currentThreatPos(me);
+		Vec3 away = new Vec3(me.x - from.x, 0, me.z - from.z);
+		if (away.lengthSqr() < 0.01) away = new Vec3(-mc.player.getLookAngle().x, 0, -mc.player.getLookAngle().z);
+		away = away.normalize();
+		double angle = Math.toRadians(FLEE_ANGLES[fleeAttempt % FLEE_ANGLES.length]);
+		double cos = Math.cos(angle), sin = Math.sin(angle);
+		Vec3 direction = new Vec3(away.x * cos - away.z * sin, 0, away.x * sin + away.z * cos);
+		path.goTo(me.add(direction.scale(cfg.retreatDistance)), 3);
+	}
+
+	private Vec3 currentThreatPos(Vec3 fallback) {
+		if (threat != null && threat.alive()) return threat.pos;
+		return threatPos != null ? threatPos : fallback;
+	}
+
+	/**
+	 * Huir hasta perder el agro: sin recibir daño durante {@link ModConfig#aggroLossSeconds} y con el mob lejos (o
+	 * desaparecido). Mientras no se pierda, se sigue huyendo desde la posición actual del mob.
+	 */
+	private void tickRetreat(Minecraft mc, float hp) {
+		exitCombatMode(mc);
+		double threatDistance = threatDistance(mc);
+		boolean aggroLost = tick - lastDamageTick > cfg.aggroLossSeconds * 20L && threatDistance > cfg.aggroSafeDistance;
+		status = "Huyendo (" + Math.round(hp * 100) + "%)" + (threatDistance < 1000 ? " mob a " + Math.round(threatDistance) + " m" : "");
+		if (aggroLost) {
+			path.stop();
+			phase = Phase.RECOVER;
+			lastHealthGainTick = tick;
+			return;
+		}
+		path.tick(mc);
+		if (path.status() == PathExecutor.Status.ARRIVED) {
+			fleeAttempt = 0;
+			fleeFromThreat(mc); // aún con agro: seguir alejándose
+		} else if (path.status() == PathExecutor.Status.FAILED) {
+			fleeAttempt++;
+			fleeFromThreat(mc); // probar otra dirección
+		}
+	}
+
+	private void tickRecover(Minecraft mc, float hp) {
+		input.reset();
+		exitCombatMode(mc);
+		status = "Recuperando vida " + Math.round(hp * 100) + "%";
+		// el mob ha vuelto a por nosotros
+		if (threatDistance(mc) < AGGRO_RETURN_DISTANCE && threat != null && threat.alive()) {
+			if (hp < cfg.retreatHealthRatio) startRetreat(mc);
+			else {
+				phase = Phase.IDLE;
+				engage(threat, true);
+			}
+			return;
+		}
+		boolean healed = hp >= cfg.resumeHealthRatio - 1e-3;
+		// en algunos servidores la vida no se regenera sola: no esperar eternamente
+		boolean regenStalled = tick - lastHealthGainTick > REGEN_STALL_SECONDS * 20L
+				&& hp >= Math.min(0.95, cfg.retreatHealthRatio * STALLED_RESUME_FACTOR);
+		if (healed || regenStalled) {
+			status = "";
+			phase = Phase.IDLE;
+			target = null;
+			threat = null;
+		}
+	}
+
+	private double threatDistance(Minecraft mc) {
+		if (threat == null || !threat.alive()) return Double.MAX_VALUE;
+		return threat.distanceTo(mc.player.position());
+	}
+
+	private void trackRegeneration(Minecraft mc) {
+		float health = mc.player.getHealth();
+		if (health > lastHealth + 0.01f) lastHealthGainTick = tick;
+		lastHealth = health;
+	}
+
+	private TrackedEntity findAttacker(Minecraft mc, Entity cause) {
+		TrackedEntity t = scanner.byHitbox(cause);
+		if (t == null && cause != null && cause != mc.player) t = scanner.nearest(cause.position(), EntityKind.MOB, 4);
+		if (t == null) t = scanner.nearest(mc.player.position(), EntityKind.MOB, 8);
+		return t;
+	}
+
+	private void removeExpiredIgnores() {
+		Iterator<Map.Entry<String, Long>> entries = ignoredTargets.entrySet().iterator();
+		while (entries.hasNext()) {
+			if (entries.next().getValue() <= tick) entries.remove();
+		}
+	}
+
+	// ------------------------------------------------------------------ modo combate
 
 	/**
 	 * Equipa el arma y activa el modo combate con un único clic derecho.
@@ -272,5 +457,9 @@ public final class CombatController {
 		status = "";
 		path.stop();
 		input.reset();
+	}
+
+	private static void say(Minecraft mc, String msg) {
+		if (mc.player != null) mc.player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§b[AutoFarm]§r " + msg));
 	}
 }
