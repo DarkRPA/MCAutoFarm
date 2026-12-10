@@ -23,7 +23,7 @@ ModelEngine), los muestra en JourneyMap como *spots* y automatiza farmeo, rutas,
   versalitas con glifos privados (`util/Text.clean`).
 
 ## Estado (2026-12-10)
-Hecho y con tests (36): catálogo, escáner, spots por rejilla, JourneyMap, A*, combate con retirada, farmeo,
+Hecho y con tests (38): catálogo, escáner, spots por rejilla, JourneyMap, A*, combate con retirada, farmeo,
 3 planes, aprendizaje de drops, menú y HUD.
 
 Últimos cambios:
@@ -110,6 +110,16 @@ Hecho y con tests (36): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
       una vez en los últimos 30 s (`ThreatAssessor.hasAggro`). Contar los cercanos/que se acercan impedía pelear en
       zonas con varios mobs sin agro. La zona segura (huida y recuperación) también sólo considera mobs con agro
       que se acercan (`ThreatAssessor.approachingAggressors`).
+
+15. **Dos atascos de `/saf pathdebug`:**
+    - "Bloqueado en la nada": el A* medía la llegada desde la esquina del nodo destino y el ejecutor desde la
+      posición exacta → camino "completo" sin llegar, recalculado cada 2 ticks. Ahora el A* mide desde el centro
+      del nodo al destino exacto (`Request.goalX/goalZ`) con margen 0,7, y al acabar el camino sin llegar se camina
+      directo al destino 2 s (`finalApproach`); si no, fallo y recálculo.
+    - "+2": el bot se giraba para encarar el camino y el detector de atascos contaba el choque como pared alta,
+      marcando el bloque al que miraba. Ahora no cuenta atasco con error de rumbo > 40º, gira sin avanzar con
+      error > 75º (giro más rápido al darse la vuelta) y marca el bloque hacia el camino. Las escaleras empinadas
+      (subidas sin 2 columnas llanas entre medias) no se unen en un tramo recto.
 
 ## Pendiente
 - **Cristal curativo:** se supone que se usa con clic derecho; confirmar en juego (desactivar con useHealingItems).

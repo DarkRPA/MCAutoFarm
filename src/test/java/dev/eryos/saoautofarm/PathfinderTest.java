@@ -202,4 +202,24 @@ class PathfinderTest {
 		assertEquals(7, next, "el punto 6 está alcanzado: el siguiente es el 7");
 		assertEquals(5, PathSmoothing.nextWaypointIndex(831.5, 53, 20, waypoints, 5, 4, 1.5), "a mitad de tramo no avanza");
 	}
+
+	@Test
+	void goalReachedIsMeasuredFromNodeCenterToExactGoal() {
+		// caso real: el A* daba por llegado un nodo a 3,5 bloques reales de un destino con radio 4 - 0,7
+		TestGrid g = new TestGrid();
+		double goalX = 791.0 - 780, goalZ = -62.0 + 70; // destino exacto trasladado a la rejilla de prueba
+		Path p = new AStarPathfinder(g, 10_000, 1.6).find(new Node(15, 1, 9), new Node(11, 1, 8), 3.3, goalX, goalZ);
+		assertTrue(p.complete());
+		Node last = p.last();
+		assertTrue(Math.hypot(last.x() + 0.5 - goalX, last.z() + 0.5 - goalZ) <= 3.3, "el último nodo está dentro del radio real");
+	}
+
+	@Test
+	void steepStaircaseIsNotOneStraightSegment() {
+		TestGrid g = new TestGrid();
+		// escalera: cada bloque hacia +x sube 1 (columna x tiene suelo hasta y = x)
+		for (int x = 1; x <= 4; x++) for (int y = 1; y <= x; y++) for (int z = -2; z <= 2; z++) g.wall(x, y, z);
+		assertFalse(PathSmoothing.lineWalkable(g, 0.5, 0.5, 1, 4.5, 0.5, 5), "4 escalones seguidos no van en un tramo");
+		assertTrue(PathSmoothing.lineWalkable(g, 0.5, 0.5, 1, 1.5, 0.5, 2), "un escalón sí");
+	}
 }

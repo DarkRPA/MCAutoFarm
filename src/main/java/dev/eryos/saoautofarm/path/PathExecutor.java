@@ -48,6 +48,14 @@ public final class PathExecutor {
 	private static final int STUCK_REPATH_TICKS = 30;
 	/** Velocidad máxima de giro al caminar (grados/tick). */
 	private static final float WALK_TURN_SPEED = 14f;
+	/** Velocidad máxima de giro (grados/tick) al tener que darse la vuelta. */
+	private static final float MAX_TURN_SPEED = 32f;
+	/** Con más error de rumbo que esto se gira sin avanzar. */
+	private static final float TURN_IN_PLACE_ANGLE = 75f;
+	/** Con más error de rumbo que esto no se cuentan ticks de atasco (se está girando). */
+	private static final float STUCK_MAX_YAW_ERROR = 40f;
+	/** Ticks andando directo al destino tras acabar el camino antes de recalcular. */
+	private static final int FINAL_APPROACH_TICKS = 40;
 	/** Distancia a la que un camino precalculado sigue siendo aprovechable. */
 	private static final double PREFETCH_REUSE_DISTANCE = 4;
 	/** Si el jugador se aleja más que esto del origen del precálculo, se recalcula. */
@@ -79,6 +87,7 @@ public final class PathExecutor {
 	private int sprintJumpDelay;
 	private boolean wiggleLeft;
 	private boolean repathRequested;
+	private int finalApproachTicks;
 	/** Vigilante de progreso: mejor distancia al destino y cuándo se consiguió. */
 	private double bestGoalDistance = Double.MAX_VALUE;
 	private long bestGoalDistanceTick;
@@ -275,7 +284,7 @@ public final class PathExecutor {
 
 		if (index >= waypoints.size()) {
 			if (path.complete()) {
-				path = null; // final del camino pero fuera del radio: recalcular desde aquí
+				finalApproach(mc, player); // fin del camino pero aún fuera del radio: ir directo al destino
 			} else {
 				requestContinuation(mc);
 				look.steerTowards(player, goal.x, goal.z, WALK_TURN_SPEED); // esperar la continuación
@@ -292,14 +301,15 @@ public final class PathExecutor {
 		Node aim = waypoints.get(aimIndex);
 		double[] steerPoint = steeringPoint(grid, player, feetY, waypoints, aimIndex);
 
-		float yawError = Math.abs(look.steerTowards(player, steerPoint[0], steerPoint[1], WALK_TURN_SPEED));
-		input.forward = yawError < 120f;
+		float yawError = Math.abs(look.steerTowards(player, steerPoint[0], steerPoint[1], turnSpeed(player, steerPoint)));
+		// con un giro grande primero se encara la dirección (como una persona), sin empujar contra lo que haya delante
+		input.forward = yawError < TURN_IN_PLACE_ANGLE;
 		input.sprint = cfg.sprint && !player.isInWater() && yawError < 50f;
 		boolean needsJump = player.isInWater() || stepUpAhead(grid, player, feetY)
 				|| (player.horizontalCollision && player.onGround() && !wallTooHighAhead(grid, player, feetY));
 		input.jump = needsJump || shouldSprintJump(grid, player, aim, feetY, yawError);
 
-		handleStuck(player, grid, feetY);
+		handleStuck(player, grid, feetY, yawError, steerPoint);
 		watchProgress(player);
 	}
 
@@ -428,15 +438,20 @@ public final class PathExecutor {
 
 	/**
 	 * Atascos: se mide sólo el avance horizontal (saltando contra una pared la posición vertical cambia y antes no se
-	 * detectaba). Primero se intenta salir como una persona (saltar y moverse de lado); si sigue atascado se marca el
-	 * bloque de delante como obstáculo y se recalcula el camino evitándolo. Contra una pared imposible de saltar se
-	 * recalcula enseguida.
+	 * detectaba) y no cuenta mientras el jugador se está girando hacia el camino. Primero se intenta salir como una
+	 * persona (saltar y moverse de lado); si sigue atascado se marca como obstáculo el bloque hacia el que se
+	 * intentaba ir y se recalcula el camino evitándolo. Contra una pared imposible de saltar se recalcula antes.
 	 */
-	private void handleStuck(LocalPlayer player, WorldGrid grid, int feetY) {
+	private void handleStuck(LocalPlayer player, WorldGrid grid, int feetY, float yawError, double[] steerPoint) {
 		double moved = lastPos == null ? 1 : Math.hypot(player.getX() - lastPos.x, player.getZ() - lastPos.z);
 		lastPos = player.position();
+		// mientras se gira para encarar el camino no avanzar es normal: no cuenta como atasco
+		if (yawError > STUCK_MAX_YAW_ERROR) {
+			stuckTicks = Math.max(0, stuckTicks - 1);
+			return;
+		}
 		boolean blockedByWall = player.horizontalCollision && wallTooHighAhead(grid, player, feetY);
-		if (moved < 0.06) stuckTicks += blockedByWall ? 3 : 1;
+		if (moved < 0.06) stuckTicks += blockedByWall ? 2 : 1;
 		else stuckTicks = Math.max(0, stuckTicks - 2);
 
 		if (stuckTicks > STUCK_WIGGLE_TICKS && !blockedByWall) {
@@ -451,7 +466,8 @@ public final class PathExecutor {
 		}
 		if (stuckTicks > STUCK_REPATH_TICKS) {
 			stuckTicks = 0;
-			int[] ahead = blockAhead(player, 0.9);
+			// se marca el bloque hacia el que se intentaba ir (no el que se mira)
+			int[] ahead = blockTowards(player, steerPoint, 0.9);
 			blockedPositions.add(net.minecraft.core.BlockPos.asLong(ahead[0], feetY, ahead[1]));
 			blockedPositions.add(net.minecraft.core.BlockPos.asLong(ahead[0], feetY + 1, ahead[1]));
 			logEvent("atascado en " + describe(player.position()) + (blockedByWall ? " (pared alta)" : "")
@@ -463,6 +479,43 @@ public final class PathExecutor {
 				logEvent("FALLIDO: demasiados atascos");
 			}
 		}
+	}
+
+	/** Bloque a cierta distancia del jugador en dirección al punto dado. */
+	private static int[] blockTowards(LocalPlayer player, double[] point, double distance) {
+		double dx = point[0] - player.getX(), dz = point[1] - player.getZ();
+		double length = Math.hypot(dx, dz);
+		if (length < 1e-6) return blockAhead(player, distance);
+		return new int[]{Mth.floor(player.getX() + dx / length * distance), Mth.floor(player.getZ() + dz / length * distance)};
+	}
+
+	/** Velocidad de giro: tranquila en giros pequeños, más rápida al tener que darse la vuelta (como una persona). */
+	private static float turnSpeed(LocalPlayer player, double[] point) {
+		float error = Math.abs(Mth.wrapDegrees(HumanLook.yawTo(player, point[0], point[1]) - player.getYRot()));
+		return Mth.clamp(error * 0.35f, WALK_TURN_SPEED, MAX_TURN_SPEED);
+	}
+
+	/**
+	 * El camino ha terminado pero el jugador aún no está dentro del radio del destino: se camina directo hacia él
+	 * un momento. Si no llega, se cuenta como fallo y se recalcula (antes se recalculaba cada 2 ticks sin moverse).
+	 */
+	private void finalApproach(Minecraft mc, LocalPlayer player) {
+		if (++finalApproachTicks > FINAL_APPROACH_TICKS) {
+			finalApproachTicks = 0;
+			logEvent("fin del camino sin llegar al destino (a " + Math.round(Math.hypot(goal.x - player.getX(), goal.z - player.getZ()))
+					+ " m): recalculando");
+			path = null;
+			if (++failures > 5) {
+				status = Status.FAILED;
+				logEvent("FALLIDO: el destino no es alcanzable");
+			}
+			return;
+		}
+		float yawError = Math.abs(look.steerTowards(player, goal.x, goal.z, WALK_TURN_SPEED));
+		input.forward = yawError < TURN_IN_PLACE_ANGLE;
+		WorldGrid grid = grid(mc);
+		int feetY = groundFeetY(player);
+		input.jump = stepUpAhead(grid, player, feetY) || (player.horizontalCollision && player.onGround() && !wallTooHighAhead(grid, player, feetY));
 	}
 
 	private boolean hasArrived(LocalPlayer player) {
@@ -519,6 +572,7 @@ public final class PathExecutor {
 		path = result;
 		lastDebugPath = result;
 		index = segmentEnd;
+		finalApproachTicks = 0;
 		resetProgressWatch();
 	}
 
@@ -586,8 +640,9 @@ public final class PathExecutor {
 
 	private AsyncPathfinder.Request request(Minecraft mc, Node start, Vec3 target, double goalRadius) {
 		Node goalNode = new Node(Mth.floor(target.x), Mth.floor(target.y), Mth.floor(target.z));
+		// margen: el jugador da por alcanzado un punto a cierta distancia de su centro
 		return new AsyncPathfinder.Request(grid(mc), cfg.pathMaxNodes, cfg.pathHeuristicWeight,
-				start, goalNode, Math.max(0.5, goalRadius - 0.5));
+				start, goalNode, Math.max(0.5, goalRadius - 0.7), target.x, target.z);
 	}
 
 	private WorldGrid grid(Minecraft mc) {

@@ -19,7 +19,8 @@ public final class AsyncPathfinder {
 	}
 
 	/** Petición de cálculo de un camino. */
-	public record Request(BlockGrid grid, int maxNodes, double heuristicWeight, Node start, Node goal, double goalRadius) {
+	public record Request(BlockGrid grid, int maxNodes, double heuristicWeight, Node start, Node goal, double goalRadius,
+						  double goalX, double goalZ) {
 	}
 
 	/**
@@ -44,7 +45,7 @@ public final class AsyncPathfinder {
 		public Path call() {
 			try {
 				AStarPathfinder pathfinder = new AStarPathfinder(request.grid(), request.maxNodes(), request.heuristicWeight());
-				Path blockByBlock = pathfinder.find(request.start(), request.goal(), request.goalRadius());
+				Path blockByBlock = pathfinder.find(request.start(), request.goal(), request.goalRadius(), request.goalX(), request.goalZ());
 				// tramos rectos largos en lugar de bloque a bloque
 				return new Path(PathSmoothing.simplify(request.grid(), blockByBlock.nodes()), blockByBlock.complete(),
 						blockByBlock.nodes());

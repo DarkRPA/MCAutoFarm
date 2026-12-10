@@ -17,6 +17,8 @@ public final class PathSmoothing {
 	/** Longitud máxima de un tramo recto (nodos del camino original). */
 	private static final int MAX_SEGMENT_NODES = 40;
 	private static final int MAX_STEP_DOWN = 2;
+	/** Columnas llanas mínimas entre dos subidas dentro de un mismo tramo recto. */
+	private static final int MIN_COLUMNS_BETWEEN_RISES = 2;
 	private static final int NO_GROUND = Integer.MIN_VALUE;
 
 	private PathSmoothing() {
@@ -120,6 +122,7 @@ public final class PathSmoothing {
 
 		int y = y1;
 		int columnX = floor(x1), columnZ = floor(z1);
+		int columnsSinceRise = MIN_COLUMNS_BETWEEN_RISES;
 		for (int i = 1; i <= samples; i++) {
 			double t = (double) i / samples;
 			double px = x1 + dx * t, pz = z1 + dz * t;
@@ -130,6 +133,13 @@ public final class PathSmoothing {
 				double rise = AStarPathfinder.floorY(grid, bx, ground, bz) - AStarPathfinder.floorY(grid, columnX, y, columnZ);
 				if (rise > AStarPathfinder.MAX_JUMP_RISE) return false; // p.ej. de losa a bloque: 1,5
 				if (ground > y && !grid.passable(columnX, y + 2, columnZ)) return false; // sin espacio para saltar
+				// escalones seguidos (escalera empinada): se suben nodo a nodo, no en un tramo recto
+				if (ground > y) {
+					if (columnsSinceRise < MIN_COLUMNS_BETWEEN_RISES) return false;
+					columnsSinceRise = 0;
+				} else {
+					columnsSinceRise++;
+				}
 				// cambio de columna en diagonal exacta: las dos columnas laterales también deben ser transitables
 				if (bx != columnX && bz != columnZ
 						&& (groundNear(grid, bx, y, columnZ) == NO_GROUND || groundNear(grid, columnX, y, bz) == NO_GROUND)) {

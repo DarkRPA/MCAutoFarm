@@ -92,6 +92,16 @@ public final class AStarPathfinder {
 	 * @param goalRadius distancia horizontal al objetivo que se considera "llegado".
 	 */
 	public Path find(Node start, Node goal, double goalRadius) {
+		return find(start, goal, goalRadius, goal.x() + 0.5, goal.z() + 0.5);
+	}
+
+	/**
+	 * @param goal Nodo destino (para la heurística y la altura)
+	 * @param goalRadius Distancia horizontal al destino exacto que se considera "llegado"
+	 * @param goalX X exacta del destino: la llegada se mide desde el centro del nodo, igual que la mide el ejecutor
+	 * @param goalZ Z exacta del destino
+	 */
+	public Path find(Node start, Node goal, double goalRadius, double goalX, double goalZ) {
 		start = snapToGround(start);
 		Map<Long, Rec> recs = new HashMap<>();
 		PriorityQueue<Rec> open = new PriorityQueue<>(new ByEstimatedCost());
@@ -116,7 +126,7 @@ public final class AStarPathfinder {
 				bestH = hd;
 				best = cur;
 			}
-			if (Math.hypot(n.x() - goal.x(), n.z() - goal.z()) <= goalRadius && Math.abs(n.y() - goal.y()) <= 3) {
+			if (Math.hypot(n.x() + 0.5 - goalX, n.z() + 0.5 - goalZ) <= goalRadius && Math.abs(n.y() - goal.y()) <= 3) {
 				return new Path(rebuild(cur), true);
 			}
 			if (!grid.loaded(n.x(), n.z())) continue;
