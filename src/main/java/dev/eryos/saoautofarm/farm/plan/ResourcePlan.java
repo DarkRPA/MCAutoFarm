@@ -130,6 +130,13 @@ public final class ResourcePlan implements Plan {
 	}
 
 	@Override
+	public String peekNextZoneId(PlanContext ctx) {
+		String item = pendingItem(ctx);
+		if (item == null || !item.equals(rotationItem)) return null;
+		return rotation.peekNext(candidates(ctx, item), ctx);
+	}
+
+	@Override
 	public void onZoneExhausted(long nowMs, PlanContext ctx) {
 		rotation.exhausted();
 		spotStart = -1;

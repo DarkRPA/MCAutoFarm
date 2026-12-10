@@ -23,7 +23,7 @@ ModelEngine), los muestra en JourneyMap como *spots* y automatiza farmeo, rutas,
   versalitas con glifos privados (`util/Text.clean`).
 
 ## Estado (2026-12-10)
-Hecho y con tests (17): catálogo, escáner, spots por rejilla, JourneyMap, A*, combate con retirada, farmeo,
+Hecho y con tests (21): catálogo, escáner, spots por rejilla, JourneyMap, A*, combate con retirada, farmeo,
 3 planes, aprendizaje de drops, menú y HUD.
 
 Últimos cambios:
@@ -34,6 +34,17 @@ Hecho y con tests (17): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
 4. **Rotación entre spots** (`farm/plan/SpotRotation`): al agotarse un spot (6 s sin objetivos) se va al más cercano
    no visitado con el mismo tipo; *Farmear ∞* y el plan por recursos rotan; la Ruta mantiene su orden.
 5. Items y modelos traducidos al español; prevalece el nombre real del servidor en cuanto se ve en el inventario.
+6. **Sin esperas y movimiento humano** (config v5):
+   - Spot agotado = no queda ningún objetivo en todo el spot → se cambia al instante (`zoneExhaustedSeconds` = 0).
+     Al viajar, si ya se ve un objetivo del spot se empieza a farmear sin ir al centro.
+   - A* ponderado (`pathHeuristicWeight` 1.6) y cancelable, calculado en hilos aparte (`path/AsyncPathfinder`).
+     Mientras se farmea se precalcula el camino al siguiente spot (`Plan.peekNextZoneId` + `PathExecutor.prefetch`).
+     Los caminos parciales se continúan antes de llegar al final.
+   - Recorrido suavizado (`path/PathSmoothing`: apunta al nodo más lejano en línea recta) y giro de cámara con
+     inercia, frenada y temblor (`control/HumanLook`); el apuntado a objetivos también es suavizado.
+   - Correr saltando en tramos rectos, planos y con techo libre (`sprintJump`).
+   - Nota: el A* en segundo plano lee el `ClientLevel` desde otro hilo; si un chunk cambia durante la lectura se
+     captura la excepción y se reintenta.
 
 ## Pendiente
 - Probar en juego los cambios anteriores (talar robles con plan por recursos, rotación).

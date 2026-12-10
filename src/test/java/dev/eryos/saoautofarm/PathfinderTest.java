@@ -4,6 +4,7 @@ import dev.eryos.saoautofarm.path.AStarPathfinder;
 import dev.eryos.saoautofarm.path.BlockGrid;
 import dev.eryos.saoautofarm.path.Node;
 import dev.eryos.saoautofarm.path.Path;
+import dev.eryos.saoautofarm.path.PathSmoothing;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -100,5 +101,38 @@ class PathfinderTest {
 		assertFalse(p.complete());
 		assertFalse(p.isEmpty());
 		assertTrue(p.last().x() >= 19);
+	}
+
+	@Test
+	void weightedSearchStillFindsLongPathsAroundWalls() {
+		TestGrid g = new TestGrid();
+		for (int z = -20; z <= 20; z++) g.wall(30, 1, z);
+		Path p = new AStarPathfinder(g, 40_000, 1.6).find(new Node(0, 1, 0), new Node(55, 1, 0), 1);
+		assertTrue(p.complete());
+		assertTrue(p.last().x() >= 54);
+	}
+
+	@Test
+	void smoothingSkipsGridCornersOnOpenGround() {
+		TestGrid g = new TestGrid();
+		// camino en escalera (zigzag de 45º/90º) sobre suelo abierto
+		java.util.List<Node> stairs = java.util.List.of(new Node(0, 1, 0), new Node(1, 1, 0), new Node(1, 1, 1),
+				new Node(2, 1, 1), new Node(2, 1, 2), new Node(3, 1, 2), new Node(3, 1, 3));
+		assertEquals(6, PathSmoothing.furthestDirectNode(g, 0.5, 0.5, stairs, 1, 10));
+	}
+
+	@Test
+	void smoothingStopsAtWallsAndHeightChanges() {
+		TestGrid g = new TestGrid();
+		g.wall(2, 1, 1);
+		g.wall(2, 2, 1);
+		java.util.List<Node> around = java.util.List.of(new Node(0, 1, 0), new Node(1, 1, 0), new Node(2, 1, 0),
+				new Node(3, 1, 0), new Node(3, 1, 1), new Node(3, 1, 2), new Node(2, 1, 2));
+		int aim = PathSmoothing.furthestDirectNode(g, 0.5, 0.5, around, 1, 10);
+		assertTrue(aim < 6, "no puede atravesar la pared en diagonal hasta el último nodo");
+
+		java.util.List<Node> step = java.util.List.of(new Node(0, 1, 0), new Node(1, 1, 0), new Node(2, 2, 0));
+		g.wall(2, 1, 0);
+		assertEquals(1, PathSmoothing.furthestDirectNode(g, 0.5, 0.5, step, 1, 10));
 	}
 }

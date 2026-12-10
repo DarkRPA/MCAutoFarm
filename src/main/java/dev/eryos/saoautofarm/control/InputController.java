@@ -47,7 +47,13 @@ public final class InputController {
 
 	// ---------------------------------------------------------------- rotación
 
-	/** Gira la cámara hacia un punto, limitando la velocidad. Devuelve el error angular restante (grados). */
+	/**
+	 * Gira la cámara hacia un punto (apuntar a un mob o recurso) con un movimiento suavizado: rápido al principio y
+	 * frenando al acercarse, nunca a saltos fijos. Devuelve el error angular restante (grados).
+	 * @param mc Cliente
+	 * @param target Punto al que mirar
+	 * @param maxStep Velocidad máxima de giro (grados/tick)
+	 */
 	public static float lookAt(Minecraft mc, Vec3 target, float maxStep) {
 		var p = mc.player;
 		Vec3 eye = p.getEyePosition();
@@ -57,19 +63,22 @@ public final class InputController {
 		float pitch = (float) -(Mth.atan2(dy, horiz) * Mth.RAD_TO_DEG);
 		float dYaw = Mth.wrapDegrees(yaw - p.getYRot());
 		float dPitch = pitch - p.getXRot();
-		float sYaw = Mth.clamp(dYaw, -maxStep, maxStep);
-		float sPitch = Mth.clamp(dPitch, -maxStep, maxStep);
+		float sYaw = easedStep(dYaw, maxStep);
+		float sPitch = easedStep(dPitch, maxStep * 0.7f);
 		p.setYRot(p.getYRot() + sYaw);
 		p.setXRot(Mth.clamp(p.getXRot() + sPitch, -90f, 90f));
 		return Math.abs(dYaw - sYaw) + Math.abs(dPitch - sPitch);
 	}
 
-	public static void lookYaw(Minecraft mc, double tx, double tz, float maxStep) {
-		var p = mc.player;
-		float yaw = (float) (Mth.atan2(tz - p.getZ(), tx - p.getX()) * Mth.RAD_TO_DEG) - 90f;
-		float d = Mth.clamp(Mth.wrapDegrees(yaw - p.getYRot()), -maxStep, maxStep);
-		p.setYRot(p.getYRot() + d);
-		float dp = Mth.clamp(5f - p.getXRot(), -maxStep, maxStep);
-		p.setXRot(p.getXRot() + dp);
+	/** Paso de giro proporcional al error (frenada suave), con un mínimo para terminar de llegar. */
+	private static float easedStep(float error, float maxStep) {
+		float magnitude = Math.abs(error);
+		float step = Math.min(magnitude, Math.max(magnitude * EASING_FRACTION, MIN_EASED_STEP));
+		step = Math.min(step, maxStep) * (0.85f + RANDOM.nextFloat() * 0.3f);
+		return Math.min(step, magnitude) * Math.signum(error);
 	}
+
+	private static final float EASING_FRACTION = 0.32f;
+	private static final float MIN_EASED_STEP = 0.8f;
+	private static final java.util.Random RANDOM = new java.util.Random();
 }

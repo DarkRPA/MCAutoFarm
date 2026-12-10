@@ -12,7 +12,7 @@ import java.nio.file.Path;
 /** config/saoautofarm/config.json — se crea con los valores por defecto la primera vez. */
 public final class ModConfig {
 	// --- detección / zonas
-	public static final int CURRENT_VERSION = 4;
+	public static final int CURRENT_VERSION = 5;
 	/** Versión del fichero (0 = fichero antiguo sin este campo); al subirla se migran valores por defecto. */
 	public int configVersion = 0;
 	public int scanIntervalTicks = 10;
@@ -29,11 +29,15 @@ public final class ModConfig {
 	// --- movimiento
 	public int pathMaxNodes = 40_000;
 	public boolean sprint = true;
+	/** Correr saltando en tramos rectos y despejados. */
+	public boolean sprintJump = true;
+	/** Peso de la heurística A*: 1 = camino óptimo (lento); 1.5-2 = cálculo mucho más rápido. */
+	public double pathHeuristicWeight = 1.6;
 
 	// --- farmeo
 	public double minutesPerSpot = 10;
-	/** Segundos sin objetivos en un spot para darlo por agotado y rotar al siguiente. */
-	public int zoneExhaustedSeconds = 6;
+	/** Segundos sin objetivos en un spot para darlo por agotado y rotar al siguiente (0 = inmediato). */
+	public int zoneExhaustedSeconds = 0;
 	public int harvestClickIntervalTicks = 5;
 	public int harvestTimeoutSeconds = 30;
 	/** Tras recolectar un recurso, segundos hasta volver a intentarlo si no se ha aprendido su aspecto agotado. */
@@ -68,6 +72,7 @@ public final class ModConfig {
 				ModConfig read = GSON.fromJson(r, ModConfig.class);
 				if (read != null) cfg = read;
 				if (cfg.configVersion < 4 && cfg.zoneExhaustedSeconds == 25) cfg.zoneExhaustedSeconds = 6; // v4: rotar spots
+				if (cfg.configVersion < 5 && cfg.zoneExhaustedSeconds == 6) cfg.zoneExhaustedSeconds = 0; // v5: sin espera
 				cfg.configVersion = CURRENT_VERSION;
 			} catch (Exception ignored) {
 			}

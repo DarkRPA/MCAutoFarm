@@ -8,6 +8,14 @@ public interface Plan {
 	/** Zona objetivo actual, o null si no hay ninguna utilizable. */
 	String currentZoneId(PlanContext ctx);
 
+	/**
+	 * Spot al que se iría si el actual se agotase ahora, sin cambiar el estado del plan. Sirve para precalcular el
+	 * camino mientras se farmea. null si no se sabe o es el mismo.
+	 */
+	default String peekNextZoneId(PlanContext ctx) {
+		return null;
+	}
+
 	/** La zona actual se ha quedado sin objetivos. */
 	void onZoneExhausted(long nowMs, PlanContext ctx);
 

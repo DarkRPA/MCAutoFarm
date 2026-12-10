@@ -40,7 +40,7 @@ public final class SpotRotation {
 			return currentSpotId;
 		}
 
-		List<Zone> notVisited = spotsNotVisited(candidates);
+		List<Zone> notVisited = spotsNotVisited(candidates, visitedSpotIds);
 		if (notVisited.isEmpty()) {
 			// vuelta completa: empezar otra, sin repetir el último agotado si hay alternativa
 			visitedSpotIds.clear();
@@ -51,6 +51,19 @@ public final class SpotRotation {
 		Zone nearest = nearestSpot(notVisited, ctx.playerPos());
 		currentSpotId = nearest.id;
 		return currentSpotId;
+	}
+
+	/**
+	 * Spot que elegiría {@link #pick} si el actual se agotase ahora, sin modificar la rotación.
+	 * @return El id del siguiente spot, o null si no hay otro distinto del actual
+	 */
+	public String peekNext(List<Zone> candidates, PlanContext ctx) {
+		Set<String> visitedAfterCurrent = new HashSet<>(visitedSpotIds);
+		if (currentSpotId != null) visitedAfterCurrent.add(currentSpotId);
+		List<Zone> notVisited = spotsNotVisited(candidates, visitedAfterCurrent);
+		if (notVisited.isEmpty()) notVisited = spotsExcept(candidates, currentSpotId);
+		if (notVisited.isEmpty()) return null;
+		return nearestSpot(notVisited, ctx.playerPos()).id;
 	}
 
 	/** El spot actual se ha agotado (o se acabó su tiempo). */
@@ -75,10 +88,10 @@ public final class SpotRotation {
 		return false;
 	}
 
-	private List<Zone> spotsNotVisited(List<Zone> spots) {
+	private static List<Zone> spotsNotVisited(List<Zone> spots, Set<String> visited) {
 		List<Zone> result = new ArrayList<>();
 		for (Zone spot : spots) {
-			if (!visitedSpotIds.contains(spot.id)) result.add(spot);
+			if (!visited.contains(spot.id)) result.add(spot);
 		}
 		return result;
 	}

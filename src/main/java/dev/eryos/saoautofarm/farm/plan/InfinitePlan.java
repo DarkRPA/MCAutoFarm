@@ -56,6 +56,11 @@ public final class InfinitePlan implements Plan {
 	}
 
 	@Override
+	public String peekNextZoneId(PlanContext ctx) {
+		return rotation.peekNext(candidates(ctx), ctx);
+	}
+
+	@Override
 	public void onZoneStarted(long nowMs) {
 		if (spotStart < 0) spotStart = nowMs;
 	}

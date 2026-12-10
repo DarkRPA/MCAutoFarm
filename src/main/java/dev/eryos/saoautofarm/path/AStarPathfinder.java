@@ -9,17 +9,41 @@ import java.util.PriorityQueue;
 
 /**
  * A* sobre bloques: andar (8 direcciones), subir 1 bloque saltando, caer hasta {@link #MAX_DROP} bloques y nadar.
+ * Usa una heurística ponderada (A* "voraz"): con peso &gt; 1 expande muchos menos nodos a cambio de caminos algo
+ * más largos que el óptimo, que el ejecutor luego suaviza. Se puede cancelar interrumpiendo el hilo.
  */
 public final class AStarPathfinder {
 	public static final int MAX_DROP = 3;
 	private static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
 
+	/** Cada cuántas expansiones se comprueba si el cálculo se ha cancelado. */
+	private static final int INTERRUPT_CHECK_INTERVAL = 512;
+
 	private final BlockGrid grid;
 	private final int maxNodes;
+	private final double heuristicWeight;
 
 	public AStarPathfinder(BlockGrid grid, int maxNodes) {
+		this(grid, maxNodes, 1.1);
+	}
+
+	/**
+	 * @param grid Vista del mundo
+	 * @param maxNodes Máximo de nodos a expandir antes de devolver un camino parcial
+	 * @param heuristicWeight Peso de la heurística (1 = A* óptimo; 1.5-2 = mucho más rápido)
+	 */
+	public AStarPathfinder(BlockGrid grid, int maxNodes, double heuristicWeight) {
 		this.grid = grid;
 		this.maxNodes = maxNodes;
+		this.heuristicWeight = heuristicWeight;
+	}
+
+	/** Ordena la cola abierta por coste estimado total. */
+	private static final class ByEstimatedCost implements java.util.Comparator<Rec> {
+		@Override
+		public int compare(Rec a, Rec b) {
+			return Double.compare(a.f, b.f);
+		}
 	}
 
 	private static final class Rec {
@@ -34,6 +58,11 @@ public final class AStarPathfinder {
 	}
 
 	public boolean standable(int x, int y, int z) {
+		return standable(grid, x, y, z);
+	}
+
+	/** ¿Cabe el jugador de pie (2 bloques libres) con suelo sólido o agua debajo? */
+	public static boolean standable(BlockGrid grid, int x, int y, int z) {
 		if (!grid.passable(x, y, z) || !grid.passable(x, y + 1, z)) return false;
 		return grid.solid(x, y - 1, z) || grid.water(x, y, z) || grid.water(x, y - 1, z);
 	}
@@ -44,7 +73,7 @@ public final class AStarPathfinder {
 	public Path find(Node start, Node goal, double goalRadius) {
 		start = snapToGround(start);
 		Map<Long, Rec> recs = new HashMap<>();
-		PriorityQueue<Rec> open = new PriorityQueue<>((a, b) -> Double.compare(a.f, b.f));
+		PriorityQueue<Rec> open = new PriorityQueue<>(new ByEstimatedCost());
 		Rec s = new Rec(start);
 		s.g = 0;
 		s.f = h(start, goal);
@@ -59,6 +88,7 @@ public final class AStarPathfinder {
 			if (cur.closed) continue;
 			cur.closed = true;
 			expanded++;
+			if (expanded % INTERRUPT_CHECK_INTERVAL == 0 && Thread.currentThread().isInterrupted()) break;
 			Node n = cur.node;
 			double hd = h(n, goal);
 			if (hd < bestH) {
@@ -71,7 +101,11 @@ public final class AStarPathfinder {
 			if (!grid.loaded(n.x(), n.z())) continue;
 			for (Node nb : neighbours(n)) {
 				double cost = cur.g + moveCost(n, nb);
-				Rec r = recs.computeIfAbsent(nb.key(), k -> new Rec(nb));
+				Rec r = recs.get(nb.key());
+				if (r == null) {
+					r = new Rec(nb);
+					recs.put(nb.key(), r);
+				}
 				if (r.closed || (r.parent != null && cost >= r.g) || r == s) continue;
 				r.parent = cur;
 				r.g = cost;
@@ -89,8 +123,8 @@ public final class AStarPathfinder {
 		return n;
 	}
 
-	private static double h(Node a, Node b) {
-		return a.dist(b) * 1.1;
+	private double h(Node a, Node b) {
+		return a.dist(b) * heuristicWeight;
 	}
 
 	private double moveCost(Node a, Node b) {

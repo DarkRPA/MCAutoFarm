@@ -33,6 +33,15 @@ public final class RoutePlan implements Plan {
 	}
 
 	@Override
+	public String peekNextZoneId(PlanContext ctx) {
+		for (int i = 1; i < zoneIds.size(); i++) {
+			String id = zoneIds.get((index + i) % zoneIds.size());
+			if (ctx.zone(id) != null) return id;
+		}
+		return null;
+	}
+
+	@Override
 	public void onZoneStarted(long nowMs) {
 		if (spotStart < 0) spotStart = nowMs;
 	}

@@ -164,4 +164,19 @@ class DropsAndPlansTest {
 		assertEquals("b", p.currentZoneId(ctx), "salta el spot de lobos aunque esté más cerca");
 		assertEquals(java.util.Set.of("sanglier"), p.targetModels(ctx));
 	}
+
+	@Test
+	void peekNextDoesNotChangeRotation() {
+		Ctx ctx = new Ctx();
+		ctx.pos = new double[]{0, 0};
+		Zone start = zone("a", "arbre_chene", 3, 0, 0);
+		ctx.zones = List.of(start, zone("b", "arbre_chene", 2, 100, 0), zone("c", "arbre_chene", 5, 40, 0));
+		dev.eryos.saoautofarm.farm.plan.InfinitePlan p = new dev.eryos.saoautofarm.farm.plan.InfinitePlan(start, 10);
+		assertEquals("a", p.currentZoneId(ctx));
+		assertEquals("c", p.peekNextZoneId(ctx));
+		assertEquals("c", p.peekNextZoneId(ctx));
+		assertEquals("a", p.currentZoneId(ctx), "consultar el siguiente no agota el actual");
+		p.onZoneExhausted(0, ctx);
+		assertEquals("c", p.currentZoneId(ctx), "el precálculo coincide con el spot elegido después");
+	}
 }

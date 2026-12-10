@@ -19,9 +19,10 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Máquina de estados del farmeo: VIAJAR al spot del plan -> FARMEAR: quedarse en el spot y matar (módulo de combate)
- * o recolectar (recolector) lo que aparezca alrededor del jugador; sin objetivos, volver al punto y esperar.
- * El combate defensivo tiene prioridad y al terminar se continúa donde se dejó.
+ * Máquina de estados del farmeo: VIAJAR al spot del plan -> FARMEAR: matar (módulo de combate) o recolectar
+ * (recolector) lo que haya en el spot. En cuanto no queda nada se pasa al siguiente spot sin esperar; el camino a
+ * ese siguiente spot se precalcula mientras se farmea. Al viajar, si ya se ve un objetivo del spot se empieza a
+ * farmear sin ir antes al centro. El combate defensivo tiene prioridad y al terminar se continúa donde se dejó.
  */
 public final class FarmController {
 	public enum State {IDLE, TRAVEL, FARM, GOTO}
@@ -37,6 +38,8 @@ public final class FarmController {
 	private String zoneId;
 	private long tick, lastTargetTick;
 	private static final double ARRIVE_RADIUS = 4;
+	/** Cada cuántos ticks se revisa el precálculo del camino al siguiente spot. */
+	private static final int PREFETCH_INTERVAL_TICKS = 20;
 	private TrackedEntity depletionCheck;
 	private String depletionFingerprint;
 	private long depletionCheckTick;
@@ -97,6 +100,7 @@ public final class FarmController {
 		status = "";
 		harvester.cancel();
 		path.stop();
+		path.clearPrefetch();
 	}
 
 	public void tick(Minecraft mc, long gameTick, PlanContext ctx) {
@@ -144,9 +148,12 @@ public final class FarmController {
 			path.stop();
 		}
 
+		learnDepletedLook(ctx);
+
 		if (state == State.TRAVEL) {
 			Vec3 me = mc.player.position();
-			if (zone.distanceTo(me.x, me.z) <= ARRIVE_RADIUS) {
+			boolean targetInSight = pickTarget(mc, zone, plan.targetModels(ctx), ctx) != null;
+			if (zone.distanceTo(me.x, me.z) <= ARRIVE_RADIUS || targetInSight) {
 				state = State.FARM;
 				lastTargetTick = tick;
 				plan.onZoneStarted(now);
@@ -168,16 +175,6 @@ public final class FarmController {
 			return;
 		}
 
-		// aprender el aspecto "agotado" del último recurso recolectado (1,5 s después, cuando el modelo ya cambió)
-		if (depletionCheck != null && tick >= depletionCheckTick) {
-			TrackedEntity t = depletionCheck;
-			depletionCheck = null;
-			if (t.alive() && !t.fingerprint.isEmpty() && !t.fingerprint.equals(depletionFingerprint)) {
-				ctx.drops().markDepleted(t.model(), t.fingerprint);
-				blacklist.remove(t.key); // ya lo reconoceremos por su aspecto cuando vuelva a crecer
-			}
-		}
-
 		// FARM
 		if (harvester.target() != null) {
 			Harvester.Result r = harvester.tick(mc, tick);
@@ -197,6 +194,8 @@ public final class FarmController {
 			lastTargetTick = tick;
 		}
 
+		prefetchNextSpot(mc, ctx);
+
 		TrackedEntity t = pickTarget(mc, zone, plan.targetModels(ctx), ctx);
 		if (t != null) {
 			lastTargetTick = tick;
@@ -208,15 +207,40 @@ public final class FarmController {
 			return;
 		}
 
-		if (tick - lastTargetTick > cfg.zoneExhaustedSeconds * 20L) {
-			status = "Zona agotada";
+		if (tick - lastTargetTick >= cfg.zoneExhaustedSeconds * 20L) {
 			plan.onZoneExhausted(now, ctx);
 			lastTargetTick = tick;
-			if (plan.currentZoneId(ctx) != null && plan.currentZoneId(ctx).equals(zoneId)) returnToSpot(mc, zone);
-			return;
+			String next = plan.currentZoneId(ctx);
+			if (next != null && !next.equals(zoneId)) {
+				status = "Spot agotado, siguiente";
+				return; // el próximo tick cambia de spot y usa el camino precalculado
+			}
 		}
+		// único spot disponible: quedarse en él hasta que reaparezcan objetivos
 		status = "Esperando objetivos en " + zone.name + " " + plan.progress(ctx);
 		returnToSpot(mc, zone);
+	}
+
+	/** Mientras se farmea, calcula en segundo plano el camino al spot al que se irá después. */
+	private void prefetchNextSpot(Minecraft mc, PlanContext ctx) {
+		if (tick % PREFETCH_INTERVAL_TICKS != 0) return;
+		String nextId = plan.peekNextZoneId(ctx);
+		Zone next = nextId == null || nextId.equals(zoneId) ? null : ctx.zone(nextId);
+		if (next != null) path.prefetch(mc, spotPos(next), ARRIVE_RADIUS);
+	}
+
+	/**
+	 * Aprende el aspecto "agotado" del último recurso recolectado (1,5 s después, cuando el modelo ya cambió). Se
+	 * hace aunque ya se esté viajando al siguiente spot.
+	 */
+	private void learnDepletedLook(PlanContext ctx) {
+		if (depletionCheck == null || tick < depletionCheckTick) return;
+		TrackedEntity t = depletionCheck;
+		depletionCheck = null;
+		if (t.alive() && !t.fingerprint.isEmpty() && !t.fingerprint.equals(depletionFingerprint)) {
+			ctx.drops().markDepleted(t.model(), t.fingerprint);
+			blacklist.remove(t.key); // ya lo reconoceremos por su aspecto cuando vuelva a crecer
+		}
 	}
 
 	private static Vec3 spotPos(Zone zone) {
@@ -236,7 +260,7 @@ public final class FarmController {
 	}
 
 	private TrackedEntity pickTarget(Minecraft mc, Zone zone, Set<String> preferred, PlanContext ctx) {
-		blacklist.values().removeIf(until -> until < tick);
+		removeExpiredBlacklist();
 		Vec3 me = mc.player.position();
 		TrackedEntity best = null;
 		double bestScore = Double.MAX_VALUE;
@@ -246,8 +270,7 @@ public final class FarmController {
 			// un spot manual sin avistamientos acepta cualquier mob/recurso
 			if (!zone.models.containsKey(t.model()) && !(zone.manual && zone.models.isEmpty())) continue;
 			if (preferred != null && !preferred.isEmpty() && !preferred.contains(t.model())) continue;
-			// en el área del jugador, sin alejarse demasiado del spot
-			if (t.distanceTo(me) > cfg.farmRadius) continue;
+			// cualquier objetivo del spot (el más cercano primero); el spot se agota cuando no queda ninguno
 			if (zone.distanceTo(t.pos.x, t.pos.z) > zone.radius + cfg.farmRadius) continue;
 			double score = t.distanceTo(me);
 			if (t.entry.isBoss()) score += 1000; // los jefes sólo si no hay otra cosa
@@ -257,6 +280,13 @@ public final class FarmController {
 			}
 		}
 		return best;
+	}
+
+	private void removeExpiredBlacklist() {
+		java.util.Iterator<Map.Entry<String, Long>> entries = blacklist.entrySet().iterator();
+		while (entries.hasNext()) {
+			if (entries.next().getValue() < tick) entries.remove();
+		}
 	}
 
 	private static void say(Minecraft mc, String msg) {

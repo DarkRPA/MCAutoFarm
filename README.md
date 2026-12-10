@@ -36,7 +36,8 @@ Al farmear un spot el bot va al punto, ataca/recolecta los objetivos de ese spot
   Al seleccionar uno se ven sus entidades y los drops aprendidos con su probabilidad y cantidad media.
   Botones: *Farmear ∞* (modo 1), *+ Ruta*, *Ir*, *Borrar manual*, *Crear aquí* (nombre + radio), *Renombrar*.
 - **Ruta** (modo 2): lista ordenada de spots (doble clic en un spot para añadirlo) y minutos máximos por spot.
-  Se pasa al siguiente spot cuando se agota (sin objetivos durante `zoneExhaustedSeconds`) o pasa el tiempo; en bucle.
+  Se pasa al siguiente spot en cuanto se agota (sin objetivos; `zoneExhaustedSeconds`, 0 = inmediato) o pasa el
+  tiempo; en bucle. El camino al siguiente spot se precalcula mientras se farmea.
   En el modo 1 el bot no se va: se queda esperando respawns en el punto.
 - **Plan por recursos** (modo 3): elige items aprendidos y cantidad. Se farmean los spots con mayor tasa esperada,
   de uno en uno, hasta conseguir la cantidad pedida (además de lo que ya tenías al empezar).
@@ -57,7 +58,8 @@ Se aprenden solos: cuando muere/desaparece algo que has golpeado (tú o el bot),
 `config/saoautofarm/config.json` (se crea al arrancar). Lo más útil:
 `retreatHealthRatio` (0.25), `resumeHealthRatio` (1.0), `skillSlots`, `skillDefaultCooldownTicks`,
 `minutesPerSpot`, `zoneExhaustedSeconds`, `farmRadius`, `spotCellSize`/`spotMinSightings` (tamaño de los spots
-automáticos y avistamientos mínimos), `showSpotRadius`, `autoDefendWhenIdle`.
+automáticos y avistamientos mínimos), `showSpotRadius`, `autoDefendWhenIdle`, `sprint` / `sprintJump` (correr y
+correr saltando), `pathHeuristicWeight` (1.6; más alto = cálculo de rutas más rápido, caminos algo menos óptimos).
 
 `config/saoautofarm/catalog_overrides.json` permite corregir el catálogo de modelos (mismo formato que
 `src/main/resources/assets/saoautofarm/catalog.json`), por ejemplo para marcar un modelo como recurso:
