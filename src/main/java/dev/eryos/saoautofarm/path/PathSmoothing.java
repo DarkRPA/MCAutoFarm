@@ -1,59 +1,106 @@
 package dev.eryos.saoautofarm.path;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Suavizado del camino al vuelo: en vez de ir de casilla en casilla (giros de 45º/90º), el jugador apunta al nodo
- * más lejano al que puede llegar en línea recta. Lógica pura sobre {@link BlockGrid} para poder testearla.
+ * Convierte el camino bloque a bloque del A* en tramos rectos lo más largos posible (prioriza líneas rectas aunque
+ * el recorrido sea algo más largo). Un tramo es válido si se puede recorrer en línea recta sin chocar con paredes,
+ * subiendo como mucho 1 bloque cada vez y bajando como mucho {@link #MAX_STEP_DOWN}. Lógica pura sobre
+ * {@link BlockGrid} para poder testearla.
  */
 public final class PathSmoothing {
 	/** Separación entre muestras al comprobar una línea recta (bloques). */
-	private static final double SAMPLE_STEP = 0.3;
-	/** Medio ancho del jugador: se comprueban también los dos bordes de la línea. */
-	private static final double HALF_WIDTH = 0.3;
+	private static final double SAMPLE_STEP = 0.25;
+	/** Medio ancho del jugador (algo más para no rozar esquinas): se comprueban también los bordes de la línea. */
+	private static final double HALF_WIDTH = 0.35;
+	/** Longitud máxima de un tramo recto (nodos del camino original). */
+	private static final int MAX_SEGMENT_NODES = 40;
+	private static final int MAX_STEP_DOWN = 2;
+	private static final int NO_GROUND = Integer.MIN_VALUE;
 
 	private PathSmoothing() {
 	}
 
 	/**
-	 * Busca el nodo más lejano (a partir de {@code fromIndex}) al que se puede ir en línea recta desde la posición
-	 * actual sin cambiar de altura ni pisar huecos.
+	 * Simplifica un camino a sus puntos de giro: desde cada punto se salta al nodo más lejano alcanzable en línea recta.
 	 * @param grid Vista del mundo
-	 * @param x Posición X actual del jugador
-	 * @param z Posición Z actual del jugador
-	 * @param nodes Nodos del camino
-	 * @param fromIndex Nodo siguiente al que se dirige el jugador
-	 * @param maxLookahead Cuántos nodos por delante se miran como máximo
-	 * @return Índice del nodo al que apuntar (como mínimo {@code fromIndex})
+	 * @param nodes Camino bloque a bloque
+	 * @return Puntos de paso (incluye siempre el primero y el último)
 	 */
-	public static int furthestDirectNode(BlockGrid grid, double x, double z, List<Node> nodes, int fromIndex, int maxLookahead) {
-		int lastIndex = Math.min(nodes.size() - 1, fromIndex + maxLookahead);
-		int levelY = nodes.get(fromIndex).y();
-		int best = fromIndex;
-		for (int i = fromIndex + 1; i <= lastIndex; i++) {
-			Node candidate = nodes.get(i);
-			if (candidate.y() != levelY) break; // los cambios de altura se hacen nodo a nodo
-			if (!straightLineWalkable(grid, x, z, candidate.x() + 0.5, candidate.z() + 0.5, levelY)) break;
-			best = i;
+	public static List<Node> simplify(BlockGrid grid, List<Node> nodes) {
+		if (nodes.size() <= 2) return nodes;
+		List<Node> waypoints = new ArrayList<>();
+		waypoints.add(nodes.getFirst());
+		int current = 0;
+		while (current < nodes.size() - 1) {
+			int next = furthestReachable(grid, nodes, current);
+			waypoints.add(nodes.get(next));
+			current = next;
 		}
-		return best;
+		return waypoints;
 	}
 
-	/** ¿Se puede caminar en línea recta entre dos puntos a la altura dada (incluyendo el ancho del jugador)? */
-	public static boolean straightLineWalkable(BlockGrid grid, double x1, double z1, double x2, double z2, int y) {
+	private static int furthestReachable(BlockGrid grid, List<Node> nodes, int from) {
+		Node start = nodes.get(from);
+		boolean swimming = grid.water(start.x(), start.y(), start.z());
+		int last = Math.min(nodes.size() - 1, from + MAX_SEGMENT_NODES);
+		for (int candidate = last; candidate > from + 1; candidate--) {
+			Node end = nodes.get(candidate);
+			if (swimming || grid.water(end.x(), end.y(), end.z())) continue; // en el agua, nodo a nodo
+			if (lineWalkable(grid, start.x() + 0.5, start.z() + 0.5, start.y(), end.x() + 0.5, end.z() + 0.5, end.y())) {
+				return candidate;
+			}
+		}
+		return from + 1;
+	}
+
+	/**
+	 * Busca el punto de paso más lejano (a partir de {@code fromIndex}) al que se puede ir en línea recta desde la
+	 * posición actual del jugador.
+	 * @return Índice del punto al que apuntar (como mínimo {@code fromIndex})
+	 */
+	public static int furthestDirectNode(BlockGrid grid, double x, double z, int feetY, List<Node> nodes, int fromIndex,
+										 int maxLookahead) {
+		int lastIndex = Math.min(nodes.size() - 1, fromIndex + maxLookahead);
+		for (int i = lastIndex; i > fromIndex; i--) {
+			Node candidate = nodes.get(i);
+			if (lineWalkable(grid, x, z, feetY, candidate.x() + 0.5, candidate.z() + 0.5, candidate.y())) return i;
+		}
+		return fromIndex;
+	}
+
+	/**
+	 * ¿Se puede caminar en línea recta entre dos puntos siguiendo el relieve? Recorre la línea y en cada columna
+	 * busca el suelo cerca de la altura actual: misma altura, un escalón arriba (con espacio para saltar) o hasta
+	 * {@link #MAX_STEP_DOWN} abajo. Los bordes del cuerpo del jugador no pueden tocar paredes ni precipicios.
+	 * @param y1 Altura de los pies al inicio
+	 * @param y2 Altura de los pies esperada al final
+	 */
+	public static boolean lineWalkable(BlockGrid grid, double x1, double z1, int y1, double x2, double z2, int y2) {
 		double dx = x2 - x1, dz = z2 - z1;
 		double length = Math.sqrt(dx * dx + dz * dz);
-		if (length < 1e-6) return true;
+		if (length < 1e-6) return Math.abs(y1 - y2) <= 1;
 		double sideX = -dz / length * HALF_WIDTH, sideZ = dx / length * HALF_WIDTH;
 		int samples = (int) Math.ceil(length / SAMPLE_STEP);
-		for (int i = 0; i <= samples; i++) {
+
+		int y = y1;
+		int columnX = floor(x1), columnZ = floor(z1);
+		for (int i = 1; i <= samples; i++) {
 			double t = (double) i / samples;
 			double px = x1 + dx * t, pz = z1 + dz * t;
-			if (!walkableAt(grid, px, pz, y)) return false;
-			if (!walkableAt(grid, px + sideX, pz + sideZ, y)) return false;
-			if (!walkableAt(grid, px - sideX, pz - sideZ, y)) return false;
+			int bx = floor(px), bz = floor(pz);
+			if (bx != columnX || bz != columnZ) {
+				int ground = groundNear(grid, bx, y, bz);
+				if (ground == NO_GROUND) return false;
+				if (ground > y && !grid.passable(columnX, y + 2, columnZ)) return false; // sin espacio para saltar
+				y = ground;
+				columnX = bx;
+				columnZ = bz;
+			}
+			if (!bodyEdgeFits(grid, px + sideX, pz + sideZ, y) || !bodyEdgeFits(grid, px - sideX, pz - sideZ, y)) return false;
 		}
-		return true;
+		return Math.abs(y - y2) <= 1;
 	}
 
 	/**
@@ -66,13 +113,45 @@ public final class PathSmoothing {
 		int samples = Math.max(1, (int) Math.ceil(length / SAMPLE_STEP));
 		for (int i = 0; i <= samples; i++) {
 			double t = (double) i / samples;
-			int bx = (int) Math.floor(x1 + dx * t), bz = (int) Math.floor(z1 + dz * t);
+			int bx = floor(x1 + dx * t), bz = floor(z1 + dz * t);
 			if (!grid.passable(bx, y + 2, bz)) return false;
 		}
 		return true;
 	}
 
-	private static boolean walkableAt(BlockGrid grid, double x, double z, int y) {
-		return AStarPathfinder.standable(grid, (int) Math.floor(x), y, (int) Math.floor(z));
+	/** ¿La línea es llana (mismo suelo en todo el tramo)? Para correr saltando sólo en llano. */
+	public static boolean flatLine(BlockGrid grid, double x1, double z1, double x2, double z2, int y) {
+		double dx = x2 - x1, dz = z2 - z1;
+		double length = Math.sqrt(dx * dx + dz * dz);
+		int samples = Math.max(1, (int) Math.ceil(length / SAMPLE_STEP));
+		for (int i = 0; i <= samples; i++) {
+			double t = (double) i / samples;
+			if (!AStarPathfinder.standable(grid, floor(x1 + dx * t), y, floor(z1 + dz * t))) return false;
+		}
+		return true;
+	}
+
+	/** Altura de los pies en la columna, buscando cerca de {@code y}; {@link #NO_GROUND} si no hay suelo válido. */
+	private static int groundNear(BlockGrid grid, int x, int y, int z) {
+		if (AStarPathfinder.standable(grid, x, y, z)) return y;
+		if (AStarPathfinder.standable(grid, x, y + 1, z)) return y + 1;
+		for (int down = 1; down <= MAX_STEP_DOWN; down++) {
+			if (grid.dangerous(x, y - down, z)) return NO_GROUND;
+			if (AStarPathfinder.standable(grid, x, y - down, z)) return y - down;
+			if (!grid.passable(x, y - down, z)) return NO_GROUND;
+		}
+		return NO_GROUND;
+	}
+
+	/** El borde del cuerpo debe tener suelo a ±1 bloque de la altura actual (ni pared ni precipicio). */
+	private static boolean bodyEdgeFits(BlockGrid grid, double x, double z, int y) {
+		int bx = floor(x), bz = floor(z);
+		return AStarPathfinder.standable(grid, bx, y, bz)
+				|| AStarPathfinder.standable(grid, bx, y + 1, bz)
+				|| AStarPathfinder.standable(grid, bx, y - 1, bz);
+	}
+
+	private static int floor(double v) {
+		return (int) Math.floor(v);
 	}
 }

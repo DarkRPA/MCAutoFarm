@@ -16,6 +16,8 @@ public final class AStarPathfinder {
 	public static final int MAX_DROP = 3;
 	private static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
 
+	/** Coste extra por cambiar de dirección: favorece tramos rectos aunque sean algo más largos. */
+	private static final double TURN_PENALTY = 0.35;
 	/** Cada cuántas expansiones se comprueba si el cálculo se ha cancelado. */
 	private static final int INTERRUPT_CHECK_INTERVAL = 512;
 
@@ -50,6 +52,7 @@ public final class AStarPathfinder {
 		final Node node;
 		Rec parent;
 		double g, f;
+		int dirX, dirZ;
 		boolean closed;
 
 		Rec(Node node) {
@@ -100,7 +103,9 @@ public final class AStarPathfinder {
 			}
 			if (!grid.loaded(n.x(), n.z())) continue;
 			for (Node nb : neighbours(n)) {
-				double cost = cur.g + moveCost(n, nb);
+				int dirX = Integer.signum(nb.x() - n.x()), dirZ = Integer.signum(nb.z() - n.z());
+				boolean turns = cur.parent != null && (dirX != cur.dirX || dirZ != cur.dirZ);
+				double cost = cur.g + moveCost(n, nb) + (turns ? TURN_PENALTY : 0);
 				Rec r = recs.get(nb.key());
 				if (r == null) {
 					r = new Rec(nb);
@@ -108,6 +113,8 @@ public final class AStarPathfinder {
 				}
 				if (r.closed || (r.parent != null && cost >= r.g) || r == s) continue;
 				r.parent = cur;
+				r.dirX = dirX;
+				r.dirZ = dirZ;
 				r.g = cost;
 				r.f = cost + h(nb, goal);
 				open.add(r);

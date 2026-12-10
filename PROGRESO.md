@@ -23,7 +23,7 @@ ModelEngine), los muestra en JourneyMap como *spots* y automatiza farmeo, rutas,
   versalitas con glifos privados (`util/Text.clean`).
 
 ## Estado (2026-12-10)
-Hecho y con tests (21): catálogo, escáner, spots por rejilla, JourneyMap, A*, combate con retirada, farmeo,
+Hecho y con tests (23): catálogo, escáner, spots por rejilla, JourneyMap, A*, combate con retirada, farmeo,
 3 planes, aprendizaje de drops, menú y HUD.
 
 Últimos cambios:
@@ -45,6 +45,14 @@ Hecho y con tests (21): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
    - Correr saltando en tramos rectos, planos y con techo libre (`sprintJump`).
    - Nota: el A* en segundo plano lee el `ClientLevel` desde otro hilo; si un chunk cambia durante la lectura se
      captura la excepción y se reintenta.
+7. **Caminos rectos y vallas:**
+   - El A* penaliza cambios de dirección y su resultado se simplifica en el hilo de cálculo a tramos rectos largos
+     (`PathSmoothing.simplify`); un tramo vale si se recorre en línea recta siguiendo el relieve (sube 1, baja ≤2,
+     el ancho del cuerpo no toca paredes ni precipicios). El ejecutor sigue puntos de paso, redondea las curvas y
+     salta escalones antes de chocar.
+   - `WorldGrid`: bloques con colisión de más de 1 de alto (vallas, muros) no se pisan y bloquean el bloque superior.
+   - Atasco: a los 10 ticks salta y se mueve de lado; a los 30 marca el bloque de delante como obstáculo (solo para
+     ese viaje) y recalcula.
 
 ## Pendiente
 - Probar en juego los cambios anteriores (talar robles con plan por recursos, rotación).

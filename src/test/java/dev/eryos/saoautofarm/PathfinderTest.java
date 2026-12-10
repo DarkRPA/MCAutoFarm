@@ -113,26 +113,44 @@ class PathfinderTest {
 	}
 
 	@Test
-	void smoothingSkipsGridCornersOnOpenGround() {
+	void smoothingTurnsStaircaseIntoOneStraightLine() {
 		TestGrid g = new TestGrid();
 		// camino en escalera (zigzag de 45º/90º) sobre suelo abierto
 		java.util.List<Node> stairs = java.util.List.of(new Node(0, 1, 0), new Node(1, 1, 0), new Node(1, 1, 1),
 				new Node(2, 1, 1), new Node(2, 1, 2), new Node(3, 1, 2), new Node(3, 1, 3));
-		assertEquals(6, PathSmoothing.furthestDirectNode(g, 0.5, 0.5, stairs, 1, 10));
+		assertEquals(java.util.List.of(new Node(0, 1, 0), new Node(3, 1, 3)), PathSmoothing.simplify(g, stairs));
 	}
 
 	@Test
-	void smoothingStopsAtWallsAndHeightChanges() {
+	void smoothingKeepsStraightLinesOverOneBlockSteps() {
 		TestGrid g = new TestGrid();
-		g.wall(2, 1, 1);
-		g.wall(2, 2, 1);
-		java.util.List<Node> around = java.util.List.of(new Node(0, 1, 0), new Node(1, 1, 0), new Node(2, 1, 0),
-				new Node(3, 1, 0), new Node(3, 1, 1), new Node(3, 1, 2), new Node(2, 1, 2));
-		int aim = PathSmoothing.furthestDirectNode(g, 0.5, 0.5, around, 1, 10);
-		assertTrue(aim < 6, "no puede atravesar la pared en diagonal hasta el último nodo");
+		for (int x = 5; x <= 20; x++) for (int z = -3; z <= 3; z++) g.wall(x, 1, z); // meseta de 1 bloque
+		Path p = new AStarPathfinder(g, 40_000, 1.6).find(new Node(0, 1, 0), new Node(15, 2, 0), 0.5);
+		java.util.List<Node> simplified = PathSmoothing.simplify(g, p.nodes());
+		assertTrue(simplified.size() <= 3, "subida de un escalón en línea recta: " + simplified);
+	}
 
-		java.util.List<Node> step = java.util.List.of(new Node(0, 1, 0), new Node(1, 1, 0), new Node(2, 2, 0));
-		g.wall(2, 1, 0);
-		assertEquals(1, PathSmoothing.furthestDirectNode(g, 0.5, 0.5, step, 1, 10));
+	@Test
+	void smoothingDoesNotCutThroughWalls() {
+		TestGrid g = new TestGrid();
+		for (int z = -1; z <= 5; z++) {
+			g.wall(3, 1, z);
+			g.wall(3, 2, z);
+		}
+		Path p = new AStarPathfinder(g, 40_000, 1.6).find(new Node(0, 1, 2), new Node(6, 1, 2), 0.5);
+		java.util.List<Node> simplified = PathSmoothing.simplify(g, p.nodes());
+		for (int i = 1; i < simplified.size(); i++) {
+			Node a = simplified.get(i - 1), b = simplified.get(i);
+			assertTrue(PathSmoothing.lineWalkable(g, a.x() + 0.5, a.z() + 0.5, a.y(), b.x() + 0.5, b.z() + 0.5, b.y()));
+		}
+		assertTrue(simplified.size() >= 3, "tiene que rodear la pared: " + simplified);
+		assertFalse(PathSmoothing.lineWalkable(g, 0.5, 2.5, 1, 6.5, 2.5, 1));
+	}
+
+	@Test
+	void smoothingAvoidsCliffEdges() {
+		TestGrid g = new TestGrid();
+		g.lava.add(TestGrid.k(3, 0, 0)); // hueco con lava en el camino recto
+		assertFalse(PathSmoothing.lineWalkable(g, 0.5, 0.5, 1, 6.5, 0.5, 1));
 	}
 }

@@ -44,7 +44,9 @@ public final class AsyncPathfinder {
 		public Path call() {
 			try {
 				AStarPathfinder pathfinder = new AStarPathfinder(request.grid(), request.maxNodes(), request.heuristicWeight());
-				return pathfinder.find(request.start(), request.goal(), request.goalRadius());
+				Path blockByBlock = pathfinder.find(request.start(), request.goal(), request.goalRadius());
+				// tramos rectos largos en lugar de bloque a bloque
+				return new Path(PathSmoothing.simplify(request.grid(), blockByBlock.nodes()), blockByBlock.complete());
 			} catch (RuntimeException worldChangedWhileReading) {
 				// el mundo se modificó mientras se leía (chunk descargado, etc.): se reintentará
 				return new Path(java.util.List.of(), false);

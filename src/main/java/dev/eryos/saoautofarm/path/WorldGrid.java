@@ -11,7 +11,10 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
-/** BlockGrid sobre el ClientLevel (con caché por búsqueda). */
+/**
+ * BlockGrid sobre el ClientLevel (con caché por búsqueda). Los bloques de más de un bloque de alto (vallas, muros,
+ * puertas de valla) no se pueden saltar: no se puede estar encima y bloquean también el bloque de arriba.
+ */
 public final class WorldGrid implements BlockGrid {
 	private static final Set<Block> DANGER = Set.of(Blocks.LAVA, Blocks.FIRE, Blocks.SOUL_FIRE, Blocks.CACTUS,
 			Blocks.MAGMA_BLOCK, Blocks.CAMPFIRE, Blocks.SOUL_CAMPFIRE, Blocks.SWEET_BERRY_BUSH, Blocks.POWDER_SNOW,
@@ -20,11 +23,22 @@ public final class WorldGrid implements BlockGrid {
 	private final ClientLevel level;
 	private final BlockPos.MutableBlockPos mut = new BlockPos.MutableBlockPos();
 	private final Map<Long, Byte> cache = new HashMap<>();
+	/** Bloques donde el jugador se ha atascado: se tratan como obstáculos. */
+	private final Set<Long> blocked;
 
-	private static final byte SOLID = 1, PASSABLE = 2, DANGEROUS = 4, WATER = 8;
+	private static final byte SOLID = 1, PASSABLE = 2, DANGEROUS = 4, WATER = 8, TALL = 16;
 
 	public WorldGrid(ClientLevel level) {
+		this(level, Set.of());
+	}
+
+	/**
+	 * @param level Mundo del cliente
+	 * @param blocked Posiciones ({@link BlockPos#asLong}) a tratar como obstáculo; se copia el conjunto
+	 */
+	public WorldGrid(ClientLevel level, Set<Long> blocked) {
 		this.level = level;
+		this.blocked = Set.copyOf(blocked);
 	}
 
 	private byte flags(int x, int y, int z) {
@@ -34,7 +48,9 @@ public final class WorldGrid implements BlockGrid {
 		mut.set(x, y, z);
 		BlockState st = level.getBlockState(mut);
 		byte r = 0;
-		boolean collides = !st.getCollisionShape(level, mut).isEmpty();
+		var shape = st.getCollisionShape(level, mut);
+		boolean collides = !shape.isEmpty();
+		if (collides && shape.max(net.minecraft.core.Direction.Axis.Y) > 1.0) r |= TALL; // valla, muro...
 		boolean danger = DANGER.contains(st.getBlock()) || st.getFluidState().is(FluidTags.LAVA);
 		if (collides) r |= SOLID;
 		if (danger) r |= DANGEROUS;
@@ -46,12 +62,15 @@ public final class WorldGrid implements BlockGrid {
 
 	@Override
 	public boolean solid(int x, int y, int z) {
-		return (flags(x, y, z) & SOLID) != 0 && (flags(x, y, z) & DANGEROUS) == 0;
+		byte f = flags(x, y, z);
+		return (f & SOLID) != 0 && (f & DANGEROUS) == 0 && (f & TALL) == 0;
 	}
 
 	@Override
 	public boolean passable(int x, int y, int z) {
-		return (flags(x, y, z) & PASSABLE) != 0;
+		if ((flags(x, y, z) & PASSABLE) == 0) return false;
+		if ((flags(x, y - 1, z) & TALL) != 0) return false; // la valla de abajo sobresale a este bloque
+		return !blocked.contains(BlockPos.asLong(x, y, z));
 	}
 
 	@Override
