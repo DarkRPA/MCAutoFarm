@@ -71,6 +71,40 @@ public final class PathSmoothing {
 	}
 
 	/**
+	 * Índice del punto de paso al que dirigirse tras comprobar si el jugador ha alcanzado o sobrepasado alguno de los
+	 * próximos (no sólo el actual: al ir en línea recta hacia puntos lejanos puede no pasar cerca de los intermedios).
+	 * @param x Posición X del jugador
+	 * @param y Posición Y del jugador
+	 * @param z Posición Z del jugador
+	 * @param waypoints Puntos de paso
+	 * @param index Índice actual
+	 * @param window Cuántos puntos por delante se comprueban
+	 * @param reachedRadius Distancia a la que un punto se da por alcanzado
+	 * @return Nuevo índice (igual o mayor que el actual)
+	 */
+	public static int nextWaypointIndex(double x, double y, double z, List<Node> waypoints, int index, int window,
+										double reachedRadius) {
+		int last = Math.min(waypoints.size() - 1, index + window);
+		for (int i = last; i >= index; i--) {
+			Node target = waypoints.get(i);
+			double distance = Math.hypot(target.x() + 0.5 - x, target.z() + 0.5 - z);
+			boolean reached = distance < reachedRadius && Math.abs(y - target.y()) < 1.5;
+			boolean passed = i > 0 && distance < 4 && passedSegmentEnd(x, z, waypoints.get(i - 1), target);
+			if (reached || passed) return i + 1;
+		}
+		return index;
+	}
+
+	/** ¿La proyección del punto sobre el tramo (desde, hasta) está ya más allá de su final? */
+	private static boolean passedSegmentEnd(double x, double z, Node from, Node to) {
+		double sx = to.x() - from.x(), sz = to.z() - from.z();
+		double lengthSquared = sx * sx + sz * sz;
+		if (lengthSquared < 1e-6) return true;
+		double px = x - (from.x() + 0.5), pz = z - (from.z() + 0.5);
+		return (px * sx + pz * sz) / lengthSquared >= 1.0;
+	}
+
+	/**
 	 * ¿Se puede caminar en línea recta entre dos puntos siguiendo el relieve? Recorre la línea y en cada columna
 	 * busca el suelo cerca de la altura actual: misma altura, un escalón arriba (con espacio para saltar) o hasta
 	 * {@link #MAX_STEP_DOWN} abajo. Los bordes del cuerpo del jugador no pueden tocar paredes ni precipicios.

@@ -34,7 +34,10 @@ public final class PathExecutor {
 	/** Puntos de paso por delante que se consideran para ir directo desde la posición actual. */
 	private static final int SMOOTHING_LOOKAHEAD = 3;
 	/** Distancia a la que se da por alcanzado un punto de paso. */
-	private static final double WAYPOINT_REACHED = 1.0;
+	private static final double WAYPOINT_REACHED = 1.5;
+	/** Si en este tiempo no se reduce la distancia al destino al menos {@link #PROGRESS_MIN_GAIN}, se recalcula. */
+	private static final int PROGRESS_TIMEOUT_TICKS = 200;
+	private static final double PROGRESS_MIN_GAIN = 2.0;
 	/** Distancia por delante, sobre la línea del tramo, a la que se apunta. */
 	private static final double PURSUIT_LOOKAHEAD = 2.5;
 	/** Distancia al punto de paso a la que se empieza a trazar la curva hacia el siguiente. */
@@ -76,6 +79,9 @@ public final class PathExecutor {
 	private int sprintJumpDelay;
 	private boolean wiggleLeft;
 	private boolean repathRequested;
+	/** Vigilante de progreso: mejor distancia al destino y cuándo se consiguió. */
+	private double bestGoalDistance = Double.MAX_VALUE;
+	private long bestGoalDistanceTick;
 	private List<Vec3> avoidPoints = List.of();
 	private double avoidRadius;
 	private int lastGroundFeetY;
@@ -108,6 +114,7 @@ public final class PathExecutor {
 		this.stuckTicks = 0;
 		this.ticksUntilRetry = 0;
 		this.status = Status.MOVING;
+		resetProgressWatch();
 		lastDebugGoal = target;
 		logEvent("destino " + describe(target) + " radio " + radius);
 		usePrefetchIfMatches(target);
@@ -128,6 +135,7 @@ public final class PathExecutor {
 		this.radius = radius;
 		lastDebugGoal = target;
 		repathRequested = true;
+		resetProgressWatch();
 		logEvent("nuevo destino (sin parar) " + describe(target));
 	}
 
@@ -279,6 +287,8 @@ public final class PathExecutor {
 		WorldGrid grid = grid(mc);
 		int feetY = groundFeetY(player);
 		int aimIndex = PathSmoothing.furthestDirectNode(grid, player.getX(), player.getZ(), feetY, waypoints, index, SMOOTHING_LOOKAHEAD);
+		// si se puede ir en línea recta a un punto posterior, los intermedios ya no hacen falta
+		if (aimIndex > index) index = aimIndex;
 		Node aim = waypoints.get(aimIndex);
 		double[] steerPoint = steeringPoint(grid, player, feetY, waypoints, aimIndex);
 
@@ -290,31 +300,41 @@ public final class PathExecutor {
 		input.jump = needsJump || shouldSprintJump(grid, player, aim, feetY, yawError);
 
 		handleStuck(player, grid, feetY);
+		watchProgress(player);
 	}
 
 	/**
-	 * Avanza al siguiente punto de paso cuando se alcanza el actual o cuando ya se ha sobrepasado (el jugador corta
-	 * las curvas y puede no pisar el punto exacto). Nunca deja un punto de paso por detrás del jugador.
+	 * Vigilante general: si el jugador se mueve pero no se acerca al destino (da vueltas, oscila entre dos puntos...)
+	 * durante {@link #PROGRESS_TIMEOUT_TICKS}, se recalcula el camino desde la posición actual.
 	 */
-	private void advanceIndex(LocalPlayer player, List<Node> waypoints) {
-		while (index < waypoints.size()) {
-			Node target = waypoints.get(index);
-			double tx = target.x() + 0.5, tz = target.z() + 0.5;
-			double distance = Math.hypot(tx - player.getX(), tz - player.getZ());
-			boolean reached = distance < WAYPOINT_REACHED && Math.abs(player.getY() - target.y()) < 1.5;
-			boolean passed = index > 0 && distance < 3 && passedSegmentEnd(player, waypoints.get(index - 1), target);
-			if (!reached && !passed) return;
-			index++;
+	private void watchProgress(LocalPlayer player) {
+		double distance = Math.hypot(goal.x - player.getX(), goal.z - player.getZ());
+		if (distance < bestGoalDistance - PROGRESS_MIN_GAIN) {
+			bestGoalDistance = distance;
+			bestGoalDistanceTick = debugTicks;
+			return;
+		}
+		if (debugTicks - bestGoalDistanceTick < PROGRESS_TIMEOUT_TICKS) return;
+		logEvent("sin acercarse al destino en " + PROGRESS_TIMEOUT_TICKS / 20 + " s (a " + Math.round(distance)
+				+ " m, índice " + index + "/" + path.nodes().size() + "): recalculando");
+		resetProgressWatch();
+		path = null;
+		cancelPending();
+		if (++failures > 8) {
+			status = Status.FAILED;
+			logEvent("FALLIDO: sin progreso");
 		}
 	}
 
-	/** ¿La proyección del jugador sobre el tramo (desde, hasta) está ya más allá de su final? */
-	private static boolean passedSegmentEnd(LocalPlayer player, Node from, Node to) {
-		double sx = to.x() - from.x(), sz = to.z() - from.z();
-		double lengthSquared = sx * sx + sz * sz;
-		if (lengthSquared < 1e-6) return true;
-		double px = player.getX() - (from.x() + 0.5), pz = player.getZ() - (from.z() + 0.5);
-		return (px * sx + pz * sz) / lengthSquared >= 1.0;
+	private void resetProgressWatch() {
+		bestGoalDistance = Double.MAX_VALUE;
+		bestGoalDistanceTick = debugTicks;
+	}
+
+	/** Avanza el índice si el jugador ha alcanzado o sobrepasado alguno de los próximos puntos de paso. */
+	private void advanceIndex(LocalPlayer player, List<Node> waypoints) {
+		index = PathSmoothing.nextWaypointIndex(player.getX(), player.getY(), player.getZ(), waypoints, index,
+				SMOOTHING_LOOKAHEAD + 1, WAYPOINT_REACHED);
 	}
 
 	/**
@@ -499,6 +519,7 @@ public final class PathExecutor {
 		path = result;
 		lastDebugPath = result;
 		index = segmentEnd;
+		resetProgressWatch();
 	}
 
 	/** Lo que queda del camino actual seguido de la continuación (sin repetir el nodo de unión). */

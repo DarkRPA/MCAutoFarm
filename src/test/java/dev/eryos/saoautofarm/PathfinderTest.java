@@ -191,4 +191,15 @@ class PathfinderTest {
 			assertTrue(simplified.get(i).y() - simplified.get(i - 1).y() <= 1);
 		}
 	}
+
+	@Test
+	void waypointIndexAdvancesWhenIntermediatePointsAreSkipped() {
+		// caso real de /saf pathdebug: jugador sobre el punto 6 con el índice congelado en 5 (40 bloques atrás)
+		java.util.List<Node> waypoints = java.util.List.of(new Node(705, 61, 39), new Node(742, 61, 38),
+				new Node(782, 61, 38), new Node(822, 57, 38), new Node(831, 55, 35), new Node(831, 50, -5),
+				new Node(823, 50, -45), new Node(820, 50, -66), new Node(807, 48, -106));
+		int next = PathSmoothing.nextWaypointIndex(823.83, 51.18, -44.77, waypoints, 5, 4, 1.5);
+		assertEquals(7, next, "el punto 6 está alcanzado: el siguiente es el 7");
+		assertEquals(5, PathSmoothing.nextWaypointIndex(831.5, 53, 20, waypoints, 5, 4, 1.5), "a mitad de tramo no avanza");
+	}
 }

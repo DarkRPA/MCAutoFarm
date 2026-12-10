@@ -23,7 +23,7 @@ ModelEngine), los muestra en JourneyMap como *spots* y automatiza farmeo, rutas,
   versalitas con glifos privados (`util/Text.clean`).
 
 ## Estado (2026-12-10)
-Hecho y con tests (29): catálogo, escáner, spots por rejilla, JourneyMap, A*, combate con retirada, farmeo,
+Hecho y con tests (30): catálogo, escáner, spots por rejilla, JourneyMap, A*, combate con retirada, farmeo,
 3 planes, aprendizaje de drops, menú y HUD.
 
 Últimos cambios:
@@ -89,6 +89,12 @@ Hecho y con tests (29): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
     pasan a < 6 bloques de un mob. Tramos cortos recalculados cada segundo con `PathExecutor.retarget` (sigue el
     camino viejo mientras calcula el nuevo). Durante la huida el A* encarece pasar a < 8 bloques de un mob
     (`BlockGrid.extraCost`, `PathExecutor.setAvoidPoints`). Eliminado `retreatDistance` de la config.
+
+13. **Bug del índice congelado** (detectado con `/saf pathdebug`): al ir en línea recta a puntos lejanos el jugador
+    no pasaba cerca del punto actual y el índice no avanzaba; al no ver más de 3 puntos por delante, daba vueltas
+    en el último visible sin pedir la continuación. Ahora `PathSmoothing.nextWaypointIndex` revisa toda la ventana,
+    el índice salta al punto al que se apunta en línea recta y un vigilante recalcula si en 10 s no se acerca 2
+    bloques al destino. Test de regresión con los datos reales.
 
 ## Pendiente
 - **Skills:** sin iconos de skills en el hotbar el bot no lanza skills (sólo ataque básico). Falta un `/saf dump`
