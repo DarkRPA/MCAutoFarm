@@ -23,7 +23,7 @@ ModelEngine), los muestra en JourneyMap como *spots* y automatiza farmeo, rutas,
   versalitas con glifos privados (`util/Text.clean`).
 
 ## Estado (2026-12-10)
-Hecho y con tests (38): catálogo, escáner, spots por rejilla, JourneyMap, A*, combate con retirada, farmeo,
+Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, combate con retirada, farmeo,
 3 planes, aprendizaje de drops, menú y HUD.
 
 Últimos cambios:
@@ -120,6 +120,11 @@ Hecho y con tests (38): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
       marcando el bloque al que miraba. Ahora no cuenta atasco con error de rumbo > 40º, gira sin avanzar con
       error > 75º (giro más rápido al darse la vuelta) y marca el bloque hacia el camino. Las escaleras empinadas
       (subidas sin 2 columnas llanas entre medias) no se unen en un tramo recto.
+
+16. **Escaleras (pathdebug 21:04):** al pie de una escalera el índice saltaba 5 puntos de paso porque el tramo
+    "ya se había pasado" en horizontal (los escalones están a 1 bloque en XZ). El bot apuntaba al punto de arriba
+    y chocaba con una pared de 2. `nextWaypointIndex` ahora sólo cuenta puntos a la altura del jugador (pies
+    ≥ altura del punto − 0,45; bajando hasta +1,5). Test de regresión con las coordenadas reales.
 
 ## Pendiente
 - **Cristal curativo:** se supone que se usa con clic derecho; confirmar en juego (desactivar con useHealingItems).

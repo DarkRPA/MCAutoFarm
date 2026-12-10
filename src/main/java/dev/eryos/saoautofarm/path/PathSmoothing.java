@@ -17,6 +17,8 @@ public final class PathSmoothing {
 	/** Longitud máxima de un tramo recto (nodos del camino original). */
 	private static final int MAX_SEGMENT_NODES = 40;
 	private static final int MAX_STEP_DOWN = 2;
+	/** Margen bajo la altura de un punto de paso con el que se da por alcanzado (en mitad de un salto hacia él). */
+	private static final double WAYPOINT_BELOW_TOLERANCE = 0.45;
 	/** Columnas llanas mínimas entre dos subidas dentro de un mismo tramo recto. */
 	private static final int MIN_COLUMNS_BETWEEN_RISES = 2;
 	private static final int NO_GROUND = Integer.MIN_VALUE;
@@ -90,11 +92,21 @@ public final class PathSmoothing {
 		for (int i = last; i >= index; i--) {
 			Node target = waypoints.get(i);
 			double distance = Math.hypot(target.x() + 0.5 - x, target.z() + 0.5 - z);
-			boolean reached = distance < reachedRadius && Math.abs(y - target.y()) < 1.5;
+			// en escaleras los puntos están muy juntos en horizontal: sólo cuentan los que están a nuestra altura
+			if (!atWaypointHeight(y, target)) continue;
+			boolean reached = distance < reachedRadius;
 			boolean passed = i > 0 && distance < 4 && passedSegmentEnd(x, z, waypoints.get(i - 1), target);
 			if (reached || passed) return i + 1;
 		}
 		return index;
+	}
+
+	/**
+	 * ¿El jugador está a la altura del punto de paso? Un punto más alto sólo se alcanza al subir a él (pies como
+	 * mucho {@link #WAYPOINT_BELOW_TOLERANCE} por debajo); bajando se admite ir hasta 1,5 bloques por encima.
+	 */
+	private static boolean atWaypointHeight(double y, Node target) {
+		return y > target.y() - WAYPOINT_BELOW_TOLERANCE && y < target.y() + 1.5;
 	}
 
 	/** ¿La proyección del punto sobre el tramo (desde, hasta) está ya más allá de su final? */

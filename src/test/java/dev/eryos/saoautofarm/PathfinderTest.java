@@ -8,6 +8,7 @@ import dev.eryos.saoautofarm.path.PathSmoothing;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -221,5 +222,16 @@ class PathfinderTest {
 		for (int x = 1; x <= 4; x++) for (int y = 1; y <= x; y++) for (int z = -2; z <= 2; z++) g.wall(x, y, z);
 		assertFalse(PathSmoothing.lineWalkable(g, 0.5, 0.5, 1, 4.5, 0.5, 5), "4 escalones seguidos no van en un tramo");
 		assertTrue(PathSmoothing.lineWalkable(g, 0.5, 0.5, 1, 1.5, 0.5, 2), "un escalón sí");
+	}
+
+	@Test
+	void stairWaypointsAboveThePlayerAreNotSkipped() {
+		// caso real (pathdebug 21:04): al pie de una escalera el índice saltaba al punto 6, 4 bloques más arriba,
+		// porque el tramo 4→5 "ya se había pasado" en horizontal; el bot iba recto contra una pared de 2.
+		List<Node> stairs = List.of(new Node(828, 51, -199), new Node(827, 52, -199), new Node(827, 53, -200),
+				new Node(826, 54, -200), new Node(826, 55, -201), new Node(827, 55, -201), new Node(827, 56, -202));
+		int next = PathSmoothing.nextWaypointIndex(828.3, 51.0, -198.7, stairs, 1, 7, 1.5);
+		assertEquals(1, next, "el siguiente punto sigue siendo el primer escalón");
+		assertEquals(2, PathSmoothing.nextWaypointIndex(827.5, 52.0, -198.6, stairs, 1, 7, 1.5), "subido al escalón");
 	}
 }
