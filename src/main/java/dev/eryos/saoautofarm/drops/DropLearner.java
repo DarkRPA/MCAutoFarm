@@ -12,15 +12,17 @@ import java.util.Map;
 /**
  * Aprende los drops observando el inventario:
  * <ul>
- *   <li>Mobs: cuando muere/desaparece uno que el jugador ha golpeado, se compara el inventario de justo antes
- *   con el de unos segundos después.</li>
+ *   <li>Mobs: cuando desaparece uno que el jugador ha golpeado, se compara el inventario del momento del último
+ *   golpe con el de unos segundos después. No se usa el inventario del momento en que desaparece: ModelEngine
+ *   mantiene el modelo durante la animación de muerte y el drop ya se ha recogido para entonces.</li>
  *   <li>Recursos: el modelo no tiene por qué desaparecer (un árbol talado queda como tocón), así que cuenta como
  *   una recolección cualquier ganancia de inventario poco después de golpear el recurso.</li>
  * </ul>
  */
 public final class DropLearner {
 	private static final int ENGAGE_MEMORY_TICKS = 20 * 15;
-	private static final int MOB_WINDOW_TICKS = 20 * 4;
+	/** Tras desaparecer el mob se siguen contando ganancias este tiempo (drops en el suelo que se recogen). */
+	private static final int MOB_WINDOW_TICKS = 20 * 6;
 	/** Ganancia hasta 3 s después del último golpe a un recurso. */
 	private static final int RESOURCE_HIT_TICKS = 20 * 3;
 	/** La ventana de un recurso se cierra 2 s después de la última ganancia. */
@@ -30,6 +32,8 @@ public final class DropLearner {
 	private final Runnable onChange;
 	/** entidades golpeadas recientemente -> tick del último golpe */
 	private final Map<TrackedEntity, Long> engaged = new HashMap<>();
+	/** entidades golpeadas recientemente -> inventario en el momento del último golpe (antes de su drop) */
+	private final Map<TrackedEntity, Map<String, Integer>> inventoryAtLastHit = new HashMap<>();
 	private Map<String, Integer> lastInventory = Map.of();
 
 	private String windowModel;
@@ -43,7 +47,9 @@ public final class DropLearner {
 	}
 
 	public void onHit(TrackedEntity t, long tick) {
-		if (t != null) engaged.put(t, tick);
+		if (t == null) return;
+		engaged.put(t, tick);
+		inventoryAtLastHit.put(t, lastInventory);
 	}
 
 	public void tick(Player player, long tick) {
@@ -67,7 +73,7 @@ public final class DropLearner {
 					res = e.getKey();
 				}
 			}
-			if (res != null) openWindow(res.model(), true, tick + RESOURCE_QUIET_TICKS);
+			if (res != null) openWindow(res.model(), true, lastInventory, tick + RESOURCE_QUIET_TICKS);
 		}
 
 		Iterator<Map.Entry<TrackedEntity, Long>> it = engaged.entrySet().iterator();
@@ -76,21 +82,28 @@ public final class DropLearner {
 			TrackedEntity t = e.getKey();
 			if (!t.alive()) {
 				it.remove();
-				if (t.pos.distanceTo(player.position()) > 16) continue;
+				Map<String, Integer> baseline = inventoryAtLastHit.remove(t);
+				if (t.pos.distanceTo(player.position()) > 16 || baseline == null || baseline.isEmpty()) continue;
 				if (windowModel != null && windowModel.equals(t.model())) continue; // ya se está midiendo
 				if (windowModel != null) closeWindow(player, lastInventory);
-				openWindow(t.model(), false, tick + MOB_WINDOW_TICKS);
+				openWindow(t.model(), false, baseline, tick + MOB_WINDOW_TICKS);
 			} else if (tick - e.getValue() > ENGAGE_MEMORY_TICKS) {
 				it.remove();
+				inventoryAtLastHit.remove(t);
 			}
 		}
 		lastInventory = inv;
 	}
 
-	private void openWindow(String model, boolean resource, long end) {
+	/**
+	 * Abre la ventana de medición de un drop.
+	 * @param baseline Inventario de referencia (antes de que llegara el drop)
+	 * @param end Tick en el que se cierra la ventana
+	 */
+	private void openWindow(String model, boolean resource, Map<String, Integer> baseline, long end) {
 		windowModel = model;
 		windowResource = resource;
-		windowBaseline = lastInventory; // inventario del tick anterior
+		windowBaseline = baseline;
 		windowEnd = end;
 	}
 

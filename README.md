@@ -20,7 +20,7 @@ el farmeo y el combate.
 | `/saf pathdebug` | Exporta el último camino, el historial de movimiento y el mundo alrededor a `config/saoautofarm/pathdebug/pathdebug-<fecha>.json` (ruta copiada al portapapeles) |
 | `/saf spot crear "<nombre>" [radio]` | Crea un spot manual en tu posición (radio por defecto 16) |
 | `/saf ir <x> <z>` | Ir a unas coordenadas con pathfinding |
-| `/saf olvidar [modelo]` | Borra avistamientos de la dimensión actual |
+| `/saf olvidar [modelo]`, `/saf olvidardrops <modelo>` (borra los drops aprendidos de un modelo) | Borra avistamientos de la dimensión actual |
 | `/saf menu`, `/saf stop` | Abrir menú / detener |
 
 En el mapa a pantalla completa de JourneyMap, clic derecho → *SAO AutoFarm*: crear spot aquí, ir aquí.

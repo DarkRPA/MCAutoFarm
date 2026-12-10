@@ -136,6 +136,12 @@ Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
     nada (limitación de vanilla). Mixins registran barra de acción, títulos, slot forzado y recargas → `/saf dump`
     ("Respuestas del servidor") para averiguar cómo muestra SAOWorld la recarga.
 
+18. **Drops de mobs no se aprendían** (datos reales: `lutin_givre` 2 muertes sin drops, aunque el usuario tenía
+    "Fragmento de escarcha" `noel:ressources/eclat_givre`): la hitbox `interaction` de ModelEngine desaparece al
+    acabar la animación de muerte; para entonces el drop ya estaba en el inventario y la referencia (inventario
+    al detectar la muerte) ya lo incluía. Ahora la referencia es el inventario del último golpe y la ventana dura
+    6 s tras desaparecer. Nuevo `/saf olvidardrops <modelo>` para borrar datos mal medidos.
+
 ## Pendiente
 - **Skills:** pedir un `/saf dump` tras una pelea para ver cómo muestra el servidor las recargas y ajustar.
 - **Cristal curativo:** se supone que se usa con clic derecho; confirmar en juego (desactivar con useHealingItems).

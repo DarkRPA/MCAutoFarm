@@ -68,6 +68,14 @@ public final class DropStats {
 		});
 	}
 
+	/**
+	 * Borra lo aprendido de los drops de un modelo (p.ej. muertes registradas sin drop por un error de medición).
+	 * @return true si había datos
+	 */
+	public boolean forget(String model) {
+		return models.remove(model) != null;
+	}
+
 	public int kills(String model) {
 		ModelStat ms = models.get(model);
 		return ms == null ? 0 : ms.kills;

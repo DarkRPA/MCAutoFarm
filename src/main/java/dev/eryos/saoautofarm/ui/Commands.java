@@ -18,7 +18,10 @@ import java.util.TreeMap;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 
-/** /saf dump | pathdebug | stop | menu | spot crear "&lt;nombre&gt;" [radio] | ir &lt;x&gt; &lt;z&gt; | olvidar [modelo] */
+/**
+ * /saf dump | pathdebug | stop | menu | spot crear "&lt;nombre&gt;" [radio] | ir &lt;x&gt; &lt;z&gt; | olvidar [modelo]
+ * | olvidardrops &lt;modelo&gt;
+ */
 public final class Commands {
 	private Commands() {
 	}
@@ -50,6 +53,8 @@ public final class Commands {
 									IntegerArgumentType.getInteger(c, "z") + 0.5), Minecraft.getInstance());
 							return msg(c.getSource(), "En camino.");
 						}))))
+				.then(literal("olvidardrops")
+						.then(argument("modelo", StringArgumentType.word()).executes(new ForgetDropsCommand())))
 				.then(literal("olvidar")
 						.executes(c -> forget(c.getSource(), null))
 						.then(argument("modelo", StringArgumentType.word()).executes(c ->
