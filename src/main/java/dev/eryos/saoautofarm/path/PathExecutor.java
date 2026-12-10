@@ -35,6 +35,8 @@ public final class PathExecutor {
 	private static final int SMOOTHING_LOOKAHEAD = 3;
 	/** Distancia a la que se da por alcanzado un punto de paso. */
 	private static final double WAYPOINT_REACHED = 1.0;
+	/** Distancia por delante, sobre la línea del tramo, a la que se apunta. */
+	private static final double PURSUIT_LOOKAHEAD = 2.5;
 	/** Distancia al punto de paso a la que se empieza a trazar la curva hacia el siguiente. */
 	private static final double CORNER_BLEND_DISTANCE = 3.0;
 	/** Ticks sin moverse antes de intentar saltar/moverse de lado. */
@@ -73,6 +75,7 @@ public final class PathExecutor {
 	private boolean wasOnGround;
 	private int sprintJumpDelay;
 	private boolean wiggleLeft;
+	private int lastGroundFeetY;
 	/** Bloques donde se ha atascado en este viaje: el pathfinder los evita. */
 	private final java.util.Set<Long> blockedPositions = new java.util.HashSet<>();
 
@@ -184,16 +187,16 @@ public final class PathExecutor {
 		if (!path.complete() && waypoints.size() - index <= CONTINUATION_MARGIN) requestContinuation(mc);
 
 		WorldGrid grid = grid(mc);
-		int feetY = (int) Math.floor(player.getY() + 0.01);
+		int feetY = groundFeetY(player);
 		int aimIndex = PathSmoothing.furthestDirectNode(grid, player.getX(), player.getZ(), feetY, waypoints, index, SMOOTHING_LOOKAHEAD);
 		Node aim = waypoints.get(aimIndex);
-		double[] steerPoint = roundedCorner(player, waypoints, aimIndex);
+		double[] steerPoint = steeringPoint(grid, player, feetY, waypoints, aimIndex);
 
 		float yawError = Math.abs(look.steerTowards(player, steerPoint[0], steerPoint[1], WALK_TURN_SPEED));
 		input.forward = yawError < 120f;
 		input.sprint = cfg.sprint && !player.isInWater() && yawError < 50f;
 		boolean needsJump = player.isInWater() || stepUpAhead(grid, player, feetY)
-				|| (player.horizontalCollision && player.onGround());
+				|| (player.horizontalCollision && player.onGround() && !wallTooHighAhead(grid, player, feetY));
 		input.jump = needsJump || shouldSprintJump(grid, player, aim, feetY, yawError);
 
 		handleStuck(player, grid, feetY);
@@ -225,29 +228,72 @@ public final class PathExecutor {
 	}
 
 	/**
-	 * Punto hacia el que girar: el punto de paso, pero al acercarse a él se mezcla con el siguiente para trazar la
-	 * curva de forma redondeada (como haría una persona) en lugar de girar en seco al llegar.
+	 * Punto hacia el que girar ("persecución pura"): un punto unos bloques por delante SOBRE la línea del tramo, de
+	 * modo que si la cámara humana o la inercia desvían al jugador, éste vuelve a la línea comprobada en lugar de
+	 * rozar paredes. Al acercarse al final del tramo la curva se redondea hacia el siguiente, sólo si ese atajo es
+	 * transitable.
 	 */
-	private static double[] roundedCorner(LocalPlayer player, List<Node> waypoints, int aimIndex) {
+	private double[] steeringPoint(WorldGrid grid, LocalPlayer player, int feetY, List<Node> waypoints, int aimIndex) {
 		Node aim = waypoints.get(aimIndex);
 		double ax = aim.x() + 0.5, az = aim.z() + 0.5;
-		if (aimIndex + 1 >= waypoints.size()) return new double[]{ax, az};
-		double distance = Math.hypot(ax - player.getX(), az - player.getZ());
-		if (distance >= CORNER_BLEND_DISTANCE) return new double[]{ax, az};
-		Node after = waypoints.get(aimIndex + 1);
-		double blend = (CORNER_BLEND_DISTANCE - distance) / CORNER_BLEND_DISTANCE * 0.6;
-		return new double[]{ax + (after.x() + 0.5 - ax) * blend, az + (after.z() + 0.5 - az) * blend};
+		double distanceToAim = Math.hypot(ax - player.getX(), az - player.getZ());
+
+		if (distanceToAim < CORNER_BLEND_DISTANCE && aimIndex + 1 < waypoints.size()) {
+			Node after = waypoints.get(aimIndex + 1);
+			double blend = (CORNER_BLEND_DISTANCE - distanceToAim) / CORNER_BLEND_DISTANCE * 0.6;
+			double cx = ax + (after.x() + 0.5 - ax) * blend, cz = az + (after.z() + 0.5 - az) * blend;
+			if (PathSmoothing.lineWalkable(grid, player.getX(), player.getZ(), feetY, cx, cz, after.y())) return new double[]{cx, cz};
+			return new double[]{ax, az};
+		}
+		if (aimIndex == 0) return new double[]{ax, az};
+
+		Node from = waypoints.get(aimIndex - 1);
+		double fx = from.x() + 0.5, fz = from.z() + 0.5;
+		double sx = ax - fx, sz = az - fz;
+		double length = Math.hypot(sx, sz);
+		if (length < 1e-6) return new double[]{ax, az};
+		double along = ((player.getX() - fx) * sx + (player.getZ() - fz) * sz) / length;
+		double target = Math.min(length, Math.max(0, along) + PURSUIT_LOOKAHEAD);
+		return new double[]{fx + sx / length * target, fz + sz / length * target};
+	}
+
+	/** Pared delante de 2 o más bloques (o de una subida mayor que un salto): saltar no sirve. */
+	private static boolean wallTooHighAhead(WorldGrid grid, LocalPlayer player, int feetY) {
+		int[] ahead = blockAhead(player, 0.8);
+		if (ahead[0] == player.getBlockX() && ahead[1] == player.getBlockZ()) return false;
+		if (AStarPathfinder.standable(grid, ahead[0], feetY, ahead[1])) return false;
+		if (!AStarPathfinder.standable(grid, ahead[0], feetY + 1, ahead[1])) return true;
+		double rise = AStarPathfinder.floorY(grid, ahead[0], feetY + 1, ahead[1]) - player.getY();
+		return rise > AStarPathfinder.MAX_JUMP_RISE;
+	}
+
+	private static int[] blockAhead(LocalPlayer player, double distance) {
+		double yawRadians = Math.toRadians(player.getYRot());
+		return new int[]{Mth.floor(player.getX() - Math.sin(yawRadians) * distance),
+				Mth.floor(player.getZ() + Math.cos(yawRadians) * distance)};
+	}
+
+	/**
+	 * Nivel (Y del nodo) en el que está el jugador: en el suelo se redondea (sobre una losa los pies están a media
+	 * altura y cuentan como el nivel de arriba); en el aire se usa el último nivel pisado, para no creer que ya se
+	 * está un bloque más arriba en mitad de un salto.
+	 */
+	private int groundFeetY(LocalPlayer player) {
+		if (player.onGround() || player.isInWater()) lastGroundFeetY = (int) Math.floor(player.getY() + 0.5);
+		return lastGroundFeetY;
 	}
 
 	/** Saltar justo antes de un escalón de un bloque en la dirección de la mirada, sin esperar a chocar. */
 	private static boolean stepUpAhead(WorldGrid grid, LocalPlayer player, int feetY) {
 		if (!player.onGround()) return false;
-		double yawRadians = Math.toRadians(player.getYRot());
-		double aheadX = player.getX() - Math.sin(yawRadians) * 0.8;
-		double aheadZ = player.getZ() + Math.cos(yawRadians) * 0.8;
-		int bx = Mth.floor(aheadX), bz = Mth.floor(aheadZ);
+		int[] ahead = blockAhead(player, 0.8);
+		int bx = ahead[0], bz = ahead[1];
 		if (bx == player.getBlockX() && bz == player.getBlockZ()) return false;
-		return !AStarPathfinder.standable(grid, bx, feetY, bz) && AStarPathfinder.standable(grid, bx, feetY + 1, bz);
+		int level = AStarPathfinder.standable(grid, bx, feetY, bz) ? feetY : feetY + 1;
+		if (!AStarPathfinder.standable(grid, bx, level, bz)) return false;
+		double rise = AStarPathfinder.floorY(grid, bx, level, bz) - player.getY();
+		// medias alturas se suben andando; hasta un salto, saltando; más alto no se intenta
+		return rise > AStarPathfinder.MAX_STEP_RISE && rise <= AStarPathfinder.MAX_JUMP_RISE;
 	}
 
 	/** Correr saltando: en suelo, corriendo, casi recto y con un tramo llano y despejado por delante. */
@@ -266,21 +312,25 @@ public final class PathExecutor {
 		double goalDistance = Math.hypot(goal.x - player.getX(), goal.z - player.getZ());
 		if (runLength < SPRINT_JUMP_MIN_RUN || goalDistance < radius + 4) return false;
 		return PathSmoothing.flatLine(grid, player.getX(), player.getZ(), aimX, aimZ, feetY)
+				&& AStarPathfinder.floorY(grid, aim.x(), aim.y(), aim.z()) <= player.getY() + 0.1
 				&& PathSmoothing.headroomForJump(grid, player.getX(), player.getZ(), aimX, aimZ, feetY);
 	}
 
 	/**
-	 * Atascos: primero se intenta salir como una persona (saltar y moverse de lado); si sigue atascado se marca el
-	 * bloque de delante como obstáculo y se recalcula el camino evitándolo.
+	 * Atascos: se mide sólo el avance horizontal (saltando contra una pared la posición vertical cambia y antes no se
+	 * detectaba). Primero se intenta salir como una persona (saltar y moverse de lado); si sigue atascado se marca el
+	 * bloque de delante como obstáculo y se recalcula el camino evitándolo. Contra una pared imposible de saltar se
+	 * recalcula enseguida.
 	 */
 	private void handleStuck(LocalPlayer player, WorldGrid grid, int feetY) {
-		Vec3 pos = player.position();
-		if (lastPos != null && pos.distanceTo(lastPos) < 0.05) stuckTicks++;
+		double moved = lastPos == null ? 1 : Math.hypot(player.getX() - lastPos.x, player.getZ() - lastPos.z);
+		lastPos = player.position();
+		boolean blockedByWall = player.horizontalCollision && wallTooHighAhead(grid, player, feetY);
+		if (moved < 0.06) stuckTicks += blockedByWall ? 3 : 1;
 		else stuckTicks = Math.max(0, stuckTicks - 2);
-		lastPos = pos;
 
-		if (stuckTicks > STUCK_WIGGLE_TICKS) {
-			if (stuckTicks == STUCK_WIGGLE_TICKS + 1) wiggleLeft = random.nextBoolean();
+		if (stuckTicks > STUCK_WIGGLE_TICKS && !blockedByWall) {
+			if (stuckTicks <= STUCK_WIGGLE_TICKS + 3) wiggleLeft = random.nextBoolean();
 			input.jump = player.onGround();
 			input.left = wiggleLeft;
 			input.right = !wiggleLeft;
@@ -288,11 +338,9 @@ public final class PathExecutor {
 		}
 		if (stuckTicks > STUCK_REPATH_TICKS) {
 			stuckTicks = 0;
-			double yawRadians = Math.toRadians(player.getYRot());
-			int bx = Mth.floor(player.getX() - Math.sin(yawRadians) * 0.9);
-			int bz = Mth.floor(player.getZ() + Math.cos(yawRadians) * 0.9);
-			blockedPositions.add(net.minecraft.core.BlockPos.asLong(bx, feetY, bz));
-			blockedPositions.add(net.minecraft.core.BlockPos.asLong(bx, feetY + 1, bz));
+			int[] ahead = blockAhead(player, 0.9);
+			blockedPositions.add(net.minecraft.core.BlockPos.asLong(ahead[0], feetY, ahead[1]));
+			blockedPositions.add(net.minecraft.core.BlockPos.asLong(ahead[0], feetY + 1, ahead[1]));
 			path = null;
 			cancelPending();
 			if (++failures > 8) status = Status.FAILED;
@@ -412,6 +460,6 @@ public final class PathExecutor {
 	}
 
 	private static Node playerNode(LocalPlayer player) {
-		return new Node(player.getBlockX(), (int) Math.floor(player.getY() + 0.01), player.getBlockZ());
+		return new Node(player.getBlockX(), (int) Math.floor(player.getY() + 0.5), player.getBlockZ());
 	}
 }

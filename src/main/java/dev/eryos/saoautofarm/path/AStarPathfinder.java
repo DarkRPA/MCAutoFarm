@@ -14,6 +14,10 @@ import java.util.PriorityQueue;
  */
 public final class AStarPathfinder {
 	public static final int MAX_DROP = 3;
+	/** Subida máxima con un salto (el salto de vanilla alcanza ~1,25; se deja margen). */
+	public static final double MAX_JUMP_RISE = 1.15;
+	/** Subida que se hace andando sin saltar (escalón automático de vanilla: 0,6). */
+	public static final double MAX_STEP_RISE = 0.6;
 	private static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
 
 	/** Coste extra por cambiar de dirección: favorece tramos rectos aunque sean algo más largos. */
@@ -62,6 +66,20 @@ public final class AStarPathfinder {
 
 	public boolean standable(int x, int y, int z) {
 		return standable(grid, x, y, z);
+	}
+
+	/**
+	 * Altura absoluta del suelo bajo los pies en el nodo (tiene en cuenta losas, caminos de tierra, etc.).
+	 * En el agua se considera la propia altura del nodo.
+	 */
+	public static double floorY(BlockGrid grid, int x, int y, int z) {
+		if (!grid.solid(x, y - 1, z)) return y;
+		return (y - 1) + grid.collisionTop(x, y - 1, z);
+	}
+
+	/** ¿Se puede pasar del nodo a al nodo b subiendo como mucho un salto? */
+	public static boolean riseReachable(BlockGrid grid, Node a, Node b) {
+		return floorY(grid, b.x(), b.y(), b.z()) - floorY(grid, a.x(), a.y(), a.z()) <= MAX_JUMP_RISE;
 	}
 
 	/** ¿Cabe el jugador de pie (2 bloques libres) con suelo sólido o agua debajo? */
@@ -151,12 +169,14 @@ public final class AStarPathfinder {
 			if (diagonal && !(clear(n.x() + d[0], n.y(), n.z()) && clear(n.x(), n.y(), n.z() + d[1]))) continue;
 
 			if (standable(nx, n.y(), nz)) {
-				out.add(new Node(nx, n.y(), nz));
+				Node same = new Node(nx, n.y(), nz);
+				if (riseReachable(grid, n, same)) out.add(same);
 				continue;
 			}
-			// subir 1 (salto): hace falta espacio sobre la cabeza en el origen
+			// subir 1 (salto): hace falta espacio sobre la cabeza en el origen y que la subida real quepa en un salto
 			if (!diagonal && grid.passable(n.x(), n.y() + 2, n.z()) && standable(nx, n.y() + 1, nz)) {
-				out.add(new Node(nx, n.y() + 1, nz));
+				Node up = new Node(nx, n.y() + 1, nz);
+				if (riseReachable(grid, n, up)) out.add(up);
 				continue;
 			}
 			// caer

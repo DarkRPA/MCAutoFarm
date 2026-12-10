@@ -13,7 +13,7 @@ public final class PathSmoothing {
 	/** Separación entre muestras al comprobar una línea recta (bloques). */
 	private static final double SAMPLE_STEP = 0.25;
 	/** Medio ancho del jugador (algo más para no rozar esquinas): se comprueban también los bordes de la línea. */
-	private static final double HALF_WIDTH = 0.35;
+	private static final double HALF_WIDTH = 0.45;
 	/** Longitud máxima de un tramo recto (nodos del camino original). */
 	private static final int MAX_SEGMENT_NODES = 40;
 	private static final int MAX_STEP_DOWN = 2;
@@ -93,7 +93,14 @@ public final class PathSmoothing {
 			if (bx != columnX || bz != columnZ) {
 				int ground = groundNear(grid, bx, y, bz);
 				if (ground == NO_GROUND) return false;
+				double rise = AStarPathfinder.floorY(grid, bx, ground, bz) - AStarPathfinder.floorY(grid, columnX, y, columnZ);
+				if (rise > AStarPathfinder.MAX_JUMP_RISE) return false; // p.ej. de losa a bloque: 1,5
 				if (ground > y && !grid.passable(columnX, y + 2, columnZ)) return false; // sin espacio para saltar
+				// cambio de columna en diagonal exacta: las dos columnas laterales también deben ser transitables
+				if (bx != columnX && bz != columnZ
+						&& (groundNear(grid, bx, y, columnZ) == NO_GROUND || groundNear(grid, columnX, y, bz) == NO_GROUND)) {
+					return false;
+				}
 				y = ground;
 				columnX = bx;
 				columnZ = bz;

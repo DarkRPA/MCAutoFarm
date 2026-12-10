@@ -23,7 +23,7 @@ ModelEngine), los muestra en JourneyMap como *spots* y automatiza farmeo, rutas,
   versalitas con glifos privados (`util/Text.clean`).
 
 ## Estado (2026-12-10)
-Hecho y con tests (23): catálogo, escáner, spots por rejilla, JourneyMap, A*, combate con retirada, farmeo,
+Hecho y con tests (25): catálogo, escáner, spots por rejilla, JourneyMap, A*, combate con retirada, farmeo,
 3 planes, aprendizaje de drops, menú y HUD.
 
 Últimos cambios:
@@ -63,6 +63,11 @@ Hecho y con tests (23): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
      jugador aunque estén fuera del spot, también durante el viaje.
    - `/saf dump` añade `modoCombateSegunBot`, componentes del item en mano, mano secundaria y efectos para
      descubrir cómo detectar el modo combate.
+
+9. **Saltos imposibles (+2 / losas):** `BlockGrid.collisionTop` + `AStarPathfinder.floorY/riseReachable`: el A* y
+   el suavizado sólo admiten subidas reales ≤ 1,15 (desde una losa a un bloque un nivel arriba hay 1,5). El
+   ejecutor usa el último nivel pisado mientras está en el aire, sigue la línea del tramo con "persecución pura"
+   (vuelve a la línea si se desvía), no salta contra paredes ≥ 2 y detecta atascos por avance horizontal.
 
 ## Pendiente
 - **Skills:** sin iconos de skills en el hotbar el bot no lanza skills (sólo ataque básico). Falta un `/saf dump`

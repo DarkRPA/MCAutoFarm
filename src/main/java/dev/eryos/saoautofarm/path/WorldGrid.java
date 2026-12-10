@@ -23,6 +23,7 @@ public final class WorldGrid implements BlockGrid {
 	private final ClientLevel level;
 	private final BlockPos.MutableBlockPos mut = new BlockPos.MutableBlockPos();
 	private final Map<Long, Byte> cache = new HashMap<>();
+	private final Map<Long, Double> collisionTops = new HashMap<>();
 	/** Bloques donde el jugador se ha atascado: se tratan como obstáculos. */
 	private final Set<Long> blocked;
 
@@ -50,7 +51,9 @@ public final class WorldGrid implements BlockGrid {
 		byte r = 0;
 		var shape = st.getCollisionShape(level, mut);
 		boolean collides = !shape.isEmpty();
-		if (collides && shape.max(net.minecraft.core.Direction.Axis.Y) > 1.0) r |= TALL; // valla, muro...
+		double top = collides ? shape.max(net.minecraft.core.Direction.Axis.Y) : 0.0;
+		collisionTops.put(k, top);
+		if (top > 1.0) r |= TALL; // valla, muro...
 		boolean danger = DANGER.contains(st.getBlock()) || st.getFluidState().is(FluidTags.LAVA);
 		if (collides) r |= SOLID;
 		if (danger) r |= DANGEROUS;
@@ -81,6 +84,12 @@ public final class WorldGrid implements BlockGrid {
 	@Override
 	public boolean water(int x, int y, int z) {
 		return (flags(x, y, z) & WATER) != 0;
+	}
+
+	@Override
+	public double collisionTop(int x, int y, int z) {
+		flags(x, y, z);
+		return collisionTops.get(BlockPos.asLong(x, y, z));
 	}
 
 	@Override

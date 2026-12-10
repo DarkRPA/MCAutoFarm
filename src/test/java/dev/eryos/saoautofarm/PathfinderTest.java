@@ -17,6 +17,12 @@ class PathfinderTest {
 	static final class TestGrid implements BlockGrid {
 		final Set<Long> solids = new HashSet<>();
 		final Set<Long> lava = new HashSet<>();
+		final Set<Long> slabs = new HashSet<>();
+
+		@Override
+		public double collisionTop(int x, int y, int z) {
+			return slabs.contains(k(x, y, z)) ? 0.5 : 1.0;
+		}
 		int size = 64;
 
 		static long k(int x, int y, int z) {
@@ -152,5 +158,37 @@ class PathfinderTest {
 		TestGrid g = new TestGrid();
 		g.lava.add(TestGrid.k(3, 0, 0)); // hueco con lava en el camino recto
 		assertFalse(PathSmoothing.lineWalkable(g, 0.5, 0.5, 1, 6.5, 0.5, 1));
+	}
+
+	@Test
+	void cannotJumpFromSlabToBlockOneLevelUp() {
+		TestGrid g = new TestGrid();
+		g.wall(2, 1, 0);
+		g.slabs.add(TestGrid.k(2, 1, 0)); // losa: suelo a 1,5
+		g.wall(3, 1, 0);
+		g.wall(3, 2, 0);                   // bloque: suelo a 3,0
+		Node onSlab = new Node(2, 2, 0), onBlock = new Node(3, 3, 0);
+		assertFalse(AStarPathfinder.riseReachable(g, onSlab, onBlock), "1,5 bloques no se pueden saltar");
+		assertTrue(AStarPathfinder.riseReachable(g, new Node(1, 1, 0), onSlab), "subir a una losa sí");
+		assertFalse(PathSmoothing.lineWalkable(g, 2.5, 0.5, 2, 3.5, 0.5, 3));
+	}
+
+	@Test
+	void neverPlansTwoBlockClimbs() {
+		TestGrid g = new TestGrid();
+		for (int z = -10; z <= 10; z++) {
+			g.wall(5, 1, z);
+			g.wall(5, 2, z); // pared de 2 bloques
+		}
+		for (int z = -10; z <= 10; z++) for (int x = 6; x <= 12; x++) {
+			g.wall(x, 1, z);
+			g.wall(x, 2, z); // meseta a +2
+		}
+		Path p = new AStarPathfinder(g, 20_000, 1.6).find(new Node(0, 1, 0), new Node(9, 3, 0), 0.5);
+		assertFalse(p.complete(), "no hay forma de subir 2 bloques");
+		java.util.List<Node> simplified = PathSmoothing.simplify(g, p.nodes());
+		for (int i = 1; i < simplified.size(); i++) {
+			assertTrue(simplified.get(i).y() - simplified.get(i - 1).y() <= 1);
+		}
 	}
 }

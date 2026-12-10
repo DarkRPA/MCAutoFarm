@@ -13,6 +13,14 @@ public interface BlockGrid {
 
 	boolean water(int x, int y, int z);
 
+	/**
+	 * Altura de la parte superior de la colisión del bloque (1 = bloque completo, 0.5 = losa inferior...).
+	 * Sirve para no planear saltos imposibles (desde una losa a un bloque un nivel más alto hay 1,5).
+	 */
+	default double collisionTop(int x, int y, int z) {
+		return 1.0;
+	}
+
 	/** ¿El chunk está cargado? Fuera de lo cargado el pathfinder devuelve un camino parcial. */
 	boolean loaded(int x, int z);
 }
