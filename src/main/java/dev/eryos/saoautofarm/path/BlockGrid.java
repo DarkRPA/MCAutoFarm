@@ -21,6 +21,11 @@ public interface BlockGrid {
 		return 1.0;
 	}
 
+	/** Coste adicional de pisar este bloque (p.ej. cerca de mobs al huir). 0 por defecto. */
+	default double extraCost(int x, int y, int z) {
+		return 0;
+	}
+
 	/** ¿El chunk está cargado? Fuera de lo cargado el pathfinder devuelve un camino parcial. */
 	boolean loaded(int x, int z);
 }

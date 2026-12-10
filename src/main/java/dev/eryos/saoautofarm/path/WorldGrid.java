@@ -26,6 +26,11 @@ public final class WorldGrid implements BlockGrid {
 	private final Map<Long, Double> collisionTops = new HashMap<>();
 	/** Bloques donde el jugador se ha atascado: se tratan como obstáculos. */
 	private final Set<Long> blocked;
+	/** Puntos a evitar (mobs al huir): pasar cerca de ellos cuesta más. */
+	private final java.util.List<net.minecraft.world.phys.Vec3> avoidPoints;
+	private final double avoidRadius;
+	/** Coste extra por bloque de cercanía a un punto a evitar. */
+	private static final double AVOID_COST_PER_BLOCK = 1.5;
 
 	private static final byte SOLID = 1, PASSABLE = 2, DANGEROUS = 4, WATER = 8, TALL = 16;
 
@@ -38,8 +43,30 @@ public final class WorldGrid implements BlockGrid {
 	 * @param blocked Posiciones ({@link BlockPos#asLong}) a tratar como obstáculo; se copia el conjunto
 	 */
 	public WorldGrid(ClientLevel level, Set<Long> blocked) {
+		this(level, blocked, java.util.List.of(), 0);
+	}
+
+	/**
+	 * @param level Mundo del cliente
+	 * @param blocked Posiciones a tratar como obstáculo
+	 * @param avoidPoints Puntos a rodear (se copia la lista)
+	 * @param avoidRadius Radio alrededor de cada punto en el que pasar es más caro
+	 */
+	public WorldGrid(ClientLevel level, Set<Long> blocked, java.util.List<net.minecraft.world.phys.Vec3> avoidPoints, double avoidRadius) {
 		this.level = level;
 		this.blocked = Set.copyOf(blocked);
+		this.avoidPoints = java.util.List.copyOf(avoidPoints);
+		this.avoidRadius = avoidRadius;
+	}
+
+	@Override
+	public double extraCost(int x, int y, int z) {
+		double cost = 0;
+		for (net.minecraft.world.phys.Vec3 point : avoidPoints) {
+			double distance = Math.hypot(x + 0.5 - point.x, z + 0.5 - point.z);
+			if (distance < avoidRadius) cost += (avoidRadius - distance) * AVOID_COST_PER_BLOCK;
+		}
+		return cost;
 	}
 
 	private byte flags(int x, int y, int z) {

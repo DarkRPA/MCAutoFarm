@@ -157,6 +157,7 @@ public final class AStarPathfinder {
 		if (b.y() > a.y()) c += 0.6;
 		if (b.y() < a.y()) c += 0.2 * (a.y() - b.y());
 		if (grid.water(b.x(), b.y(), b.z())) c += 2.0;
+		c += grid.extraCost(b.x(), b.y(), b.z());
 		return c;
 	}
 

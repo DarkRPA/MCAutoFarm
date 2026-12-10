@@ -51,7 +51,8 @@ public final class ModConfig {
 	// --- combate
 	public double retreatHealthRatio = 0.25;
 	public double resumeHealthRatio = 1.0;
-	public double retreatDistance = 28;
+	/** Longitud de cada tramo corto de huida (se recalcula cada segundo). */
+	public double fleeHopDistance = 12;
 	/** Huida: segundos sin recibir daño para considerar perdido el agro del mob. */
 	public int aggroLossSeconds = 8;
 	/** Huida: distancia mínima al mob para considerar perdido el agro. */

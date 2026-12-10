@@ -75,6 +75,9 @@ public final class PathExecutor {
 	private boolean wasOnGround;
 	private int sprintJumpDelay;
 	private boolean wiggleLeft;
+	private boolean repathRequested;
+	private List<Vec3> avoidPoints = List.of();
+	private double avoidRadius;
 	private int lastGroundFeetY;
 
 	// ---- depuración (se conserva aunque el movimiento se pare, para /saf pathdebug)
@@ -100,6 +103,7 @@ public final class PathExecutor {
 		this.goal = target;
 		this.radius = radius;
 		this.path = null;
+		this.repathRequested = false;
 		this.failures = 0;
 		this.stuckTicks = 0;
 		this.ticksUntilRetry = 0;
@@ -107,6 +111,34 @@ public final class PathExecutor {
 		lastDebugGoal = target;
 		logEvent("destino " + describe(target) + " radio " + radius);
 		usePrefetchIfMatches(target);
+	}
+
+	/**
+	 * Cambia el destino sin dejar de moverse: se sigue el camino actual mientras se calcula el nuevo. Pensado para
+	 * rutas cortas que se actualizan a menudo (huida).
+	 */
+	public void retarget(Vec3 target, double radius) {
+		if (status != Status.MOVING || path == null) {
+			goTo(target, radius);
+			return;
+		}
+		if (goal.distanceTo(target) < 1.0) return;
+		cancelPending();
+		goal = target;
+		this.radius = radius;
+		lastDebugGoal = target;
+		repathRequested = true;
+		logEvent("nuevo destino (sin parar) " + describe(target));
+	}
+
+	/**
+	 * Puntos que el pathfinder debe rodear (mobs al huir). Lista vacía para desactivarlo.
+	 * @param points Posiciones a evitar
+	 * @param radius Radio de influencia de cada punto
+	 */
+	public void setAvoidPoints(List<Vec3> points, double radius) {
+		avoidPoints = List.copyOf(points);
+		avoidRadius = radius;
 	}
 
 	/**
@@ -136,6 +168,7 @@ public final class PathExecutor {
 		status = Status.IDLE;
 		goal = null;
 		path = null;
+		repathRequested = false;
 		cancelPending();
 		input.reset();
 		look.resetMomentum();
@@ -205,6 +238,13 @@ public final class PathExecutor {
 
 		collectPendingResult(player);
 		if (status != Status.MOVING) return;
+		if (repathRequested && pending == null) {
+			// nuevo destino: calcularlo desde aquí mientras se sigue el camino anterior
+			repathRequested = false;
+			pending = AsyncPathfinder.submit(request(mc, playerNode(player), goal, radius), false);
+			pendingIsContinuation = false;
+			pendingSubmittedAtMs = System.currentTimeMillis();
+		}
 
 		if (path == null) {
 			if (pending == null && --ticksUntilRetry <= 0) {
@@ -451,8 +491,9 @@ public final class PathExecutor {
 		}
 		int segmentEnd = nearestSegmentEnd(result.nodes(), player);
 		if (segmentEnd < 0) {
-			logEvent("camino precalculado descartado: el jugador está lejos de él");
-			ticksUntilRetry = 0; // camino precalculado desde otro sitio: calcular uno nuevo
+			logEvent("camino descartado: el jugador está lejos de él");
+			ticksUntilRetry = 0; // camino calculado desde otro sitio: calcular uno nuevo
+			if (path != null) repathRequested = true;
 			return;
 		}
 		path = result;
@@ -529,7 +570,7 @@ public final class PathExecutor {
 	}
 
 	private WorldGrid grid(Minecraft mc) {
-		return new WorldGrid(mc.level, blockedPositions);
+		return new WorldGrid(mc.level, blockedPositions, avoidPoints, avoidRadius);
 	}
 
 	private static Node playerNode(LocalPlayer player) {

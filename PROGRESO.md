@@ -23,7 +23,7 @@ ModelEngine), los muestra en JourneyMap como *spots* y automatiza farmeo, rutas,
   versalitas con glifos privados (`util/Text.clean`).
 
 ## Estado (2026-12-10)
-Hecho y con tests (25): catálogo, escáner, spots por rejilla, JourneyMap, A*, combate con retirada, farmeo,
+Hecho y con tests (29): catálogo, escáner, spots por rejilla, JourneyMap, A*, combate con retirada, farmeo,
 3 planes, aprendizaje de drops, menú y HUD.
 
 Últimos cambios:
@@ -83,6 +83,12 @@ Hecho y con tests (25): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
     ejecutor (destino, fallos, bloques marcados, historial de ~60 eventos), último camino (puntos de paso y nodos
     A* — `Path.rawNodes`), proyección 3D de bloques (paleta + filas de índices + mapa "de pie") y mapa ASCII
     cenital. El ejecutor conserva el último destino/camino aunque se pare.
+
+12. **Huida inteligente** (`combat/FleePlanner`): 16 direcciones a `fleeHopDistance` (12) bloques; puntúa distancia
+    a todos los mobs (≤48 m), alejarse del agresor, no cambiar de rumbo bruscamente y penaliza fuerte los tramos que
+    pasan a < 6 bloques de un mob. Tramos cortos recalculados cada segundo con `PathExecutor.retarget` (sigue el
+    camino viejo mientras calcula el nuevo). Durante la huida el A* encarece pasar a < 8 bloques de un mob
+    (`BlockGrid.extraCost`, `PathExecutor.setAvoidPoints`). Eliminado `retreatDistance` de la config.
 
 ## Pendiente
 - **Skills:** sin iconos de skills en el hotbar el bot no lanza skills (sólo ataque básico). Falta un `/saf dump`

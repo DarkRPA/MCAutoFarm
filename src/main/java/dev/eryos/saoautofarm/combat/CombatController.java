@@ -9,14 +9,17 @@ import dev.eryos.saoautofarm.detect.EntityScanner;
 import dev.eryos.saoautofarm.detect.TrackedEntity;
 import dev.eryos.saoautofarm.drops.DropLearner;
 import dev.eryos.saoautofarm.path.PathExecutor;
+import dev.eryos.saoautofarm.path.WorldGrid;
 import dev.eryos.saoautofarm.util.Items2;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -24,7 +27,8 @@ import java.util.Map;
  * equipar arma -> clic derecho (modo combate) -> teclas del hotbar lanzan skills; ataque básico de relleno.
  * <ul>
  *   <li>Por debajo de {@link ModConfig#retreatHealthRatio} huye hasta perder el agro del mob (sin daño durante
- *   {@link ModConfig#aggroLossSeconds} y el mob lejos) y después espera a recuperar vida.</li>
+ *   {@link ModConfig#aggroLossSeconds} y el mob lejos) y después espera a recuperar vida. La huida va hacia donde hay
+ *   menos mobs, sin cruzarse con el más cercano, en tramos cortos recalculados cada segundo ({@link FleePlanner}).</li>
  *   <li>Si se muere, el combate se reinicia por completo al reaparecer.</li>
  *   <li>Si persigue a un mob durante {@link ModConfig#unreachableTargetSeconds} sin golpearlo ni acercarse, lo da
  *   por inalcanzable y lo ignora un rato.</li>
@@ -43,8 +47,12 @@ public final class CombatController {
 	private static final int REGEN_STALL_SECONDS = 15;
 	/** Con la regeneración parada se continúa si la vida supera este múltiplo del umbral de huida. */
 	private static final double STALLED_RESUME_FACTOR = 1.6;
-	/** Ángulos (grados) que se prueban para huir si el camino directo falla. */
-	private static final int[] FLEE_ANGLES = {0, 45, -45, 90, -90, 135, -135};
+	/** Cada cuántos ticks se recalcula el tramo de huida (rutas cortas que se actualizan a menudo). */
+	private static final int FLEE_REPLAN_TICKS = 20;
+	/** Radio en el que se tienen en cuenta los mobs al elegir hacia dónde huir. */
+	private static final double FLEE_MOB_SCAN_RADIUS = 48;
+	/** Al huir, el pathfinder encarece pasar a menos de esta distancia de un mob. */
+	private static final double FLEE_AVOID_RADIUS = 8;
 
 	private final ModConfig cfg;
 	private final PathExecutor path;
@@ -72,7 +80,8 @@ public final class CombatController {
 	/** Mobs inalcanzables -> tick hasta el que se ignoran. */
 	private final Map<String, Long> ignoredTargets = new HashMap<>();
 
-	private int fleeAttempt;
+	private long lastFleePlanTick;
+	private Vec3 fleeDirection;
 	private float lastHealth;
 	private long lastHealthGainTick;
 	private LocalPlayer knownPlayer;
@@ -165,6 +174,7 @@ public final class CombatController {
 		target = null;
 		threat = null;
 		path.stop();
+		path.setAvoidPoints(List.of(), 0);
 		input.reset();
 	}
 
@@ -318,21 +328,42 @@ public final class CombatController {
 	private void startRetreat(Minecraft mc) {
 		phase = Phase.RETREAT;
 		target = null;
-		fleeAttempt = 0;
-		fleeFromThreat(mc);
+		fleeDirection = null;
+		planFlee(mc, true);
 	}
 
-	/** Busca un punto alejado del mob; si el camino falla se prueba con otros ángulos. */
-	private void fleeFromThreat(Minecraft mc) {
+	/**
+	 * Planifica el siguiente tramo corto de huida hacia la zona con menos mobs, sin cruzarse con el más cercano.
+	 * El pathfinder además rodea a todos los mobs cercanos.
+	 * @param restart true para empezar un camino nuevo; false para cambiar de destino sin dejar de correr
+	 */
+	private void planFlee(Minecraft mc, boolean restart) {
+		lastFleePlanTick = tick;
 		Vec3 me = mc.player.position();
-		Vec3 from = currentThreatPos(me);
-		Vec3 away = new Vec3(me.x - from.x, 0, me.z - from.z);
-		if (away.lengthSqr() < 0.01) away = new Vec3(-mc.player.getLookAngle().x, 0, -mc.player.getLookAngle().z);
-		away = away.normalize();
-		double angle = Math.toRadians(FLEE_ANGLES[fleeAttempt % FLEE_ANGLES.length]);
-		double cos = Math.cos(angle), sin = Math.sin(angle);
-		Vec3 direction = new Vec3(away.x * cos - away.z * sin, 0, away.x * sin + away.z * cos);
-		path.goTo(me.add(direction.scale(cfg.retreatDistance)), 3);
+		List<Vec3> mobs = nearbyMobPositions(me);
+		path.setAvoidPoints(mobs, FLEE_AVOID_RADIUS);
+		int feetY = (int) Math.floor(me.y + 0.5);
+		Vec3 destination = FleePlanner.choose(new WorldGrid(mc.level), me, feetY, mobs, currentThreatPos(null),
+				fleeDirection, cfg.fleeHopDistance);
+		if (destination == null) {
+			// sin suelo alrededor (caso raro): alejarse en línea recta del agresor
+			Vec3 from = currentThreatPos(me);
+			Vec3 away = new Vec3(me.x - from.x, 0, me.z - from.z);
+			if (away.lengthSqr() < 0.01) away = new Vec3(-mc.player.getLookAngle().x, 0, -mc.player.getLookAngle().z);
+			destination = me.add(away.normalize().scale(cfg.fleeHopDistance));
+		}
+		Vec3 direction = new Vec3(destination.x - me.x, 0, destination.z - me.z);
+		if (direction.lengthSqr() > 1e-6) fleeDirection = direction.normalize();
+		if (restart) path.goTo(destination, 2);
+		else path.retarget(destination, 2);
+	}
+
+	private List<Vec3> nearbyMobPositions(Vec3 me) {
+		List<Vec3> positions = new ArrayList<>();
+		for (TrackedEntity t : scanner.all()) {
+			if (t.entry.kind() == EntityKind.MOB && t.alive() && t.distanceTo(me) <= FLEE_MOB_SCAN_RADIUS) positions.add(t.pos);
+		}
+		return positions;
 	}
 
 	private Vec3 currentThreatPos(Vec3 fallback) {
@@ -342,7 +373,8 @@ public final class CombatController {
 
 	/**
 	 * Huir hasta perder el agro: sin recibir daño durante {@link ModConfig#aggroLossSeconds} y con el mob lejos (o
-	 * desaparecido). Mientras no se pierda, se sigue huyendo desde la posición actual del mob.
+	 * desaparecido). La ruta es una sucesión de tramos cortos que se recalculan cada segundo con la posición actual
+	 * de los mobs.
 	 */
 	private void tickRetreat(Minecraft mc, float hp) {
 		exitCombatMode(mc);
@@ -351,17 +383,17 @@ public final class CombatController {
 		status = "Huyendo (" + Math.round(hp * 100) + "%)" + (threatDistance < 1000 ? " mob a " + Math.round(threatDistance) + " m" : "");
 		if (aggroLost) {
 			path.stop();
+			path.setAvoidPoints(List.of(), 0);
 			phase = Phase.RECOVER;
 			lastHealthGainTick = tick;
 			return;
 		}
 		path.tick(mc);
-		if (path.status() == PathExecutor.Status.ARRIVED) {
-			fleeAttempt = 0;
-			fleeFromThreat(mc); // aún con agro: seguir alejándose
-		} else if (path.status() == PathExecutor.Status.FAILED) {
-			fleeAttempt++;
-			fleeFromThreat(mc); // probar otra dirección
+		PathExecutor.Status moveStatus = path.status();
+		if (moveStatus == PathExecutor.Status.ARRIVED || moveStatus == PathExecutor.Status.FAILED || moveStatus == PathExecutor.Status.IDLE) {
+			planFlee(mc, true);
+		} else if (tick - lastFleePlanTick >= FLEE_REPLAN_TICKS) {
+			planFlee(mc, false);
 		}
 	}
 
