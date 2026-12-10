@@ -97,6 +97,7 @@ public final class Bot implements PlanContext {
 	public void endTick(Minecraft mc) {
 		if (!ready() || mc.player == null || mc.level == null) return;
 		tick++;
+		dev.eryos.saoautofarm.debug.ServerFeedbackLog.setTick(tick);
 		String dim = mc.level.dimension().identifier().toString();
 		if (!dim.equals(dimension)) {
 			// cambio de dimensión: los spots son otros
@@ -152,6 +153,11 @@ public final class Bot implements PlanContext {
 		if (!farm.active() && !combat.active() && !cfg.autoDefendWhenIdle) return;
 		if (cause != null && cause.getType() == mc.player.getType()) return; // PvP: ignorar
 		combat.onDamaged(mc, cause);
+	}
+
+	/** Recarga de item recibida del servidor (puede ser la recarga de una skill recién lanzada). */
+	public void onCooldownPacket(int durationTicks) {
+		if (ready()) combat.onCooldownPacket(durationTicks);
 	}
 
 	/** Golpe manual del jugador a una entidad: alimenta el aprendizaje de drops. */

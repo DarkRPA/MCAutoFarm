@@ -126,7 +126,18 @@ Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
     y chocaba con una pared de 2. `nextWaypointIndex` ahora sólo cuenta puntos a la altura del jugador (pies
     ≥ altura del punto − 0,45; bajando hasta +1,5). Test de regresión con las coordenadas reales.
 
+17. **Skills** (`combat/SkillCaster`, `debug/ServerFeedbackLog`): confirmado por el usuario que en modo combate
+    pulsar 1-9 lanza la skill sin cambiar la selección y que el juego muestra la recarga. Antes sólo se lanzaban si
+    el hotbar mostraba iconos `saoworld:skills/*` (nunca ocurre) → sólo ataques básicos. Ahora se "pulsa" la tecla
+    (seleccionar slot → el cliente envía el cambio), rotando por `skillSlots`, cada `skillCastIntervalTicks`, sólo
+    con el modo combate activo; si el servidor no devuelve la selección en 3 ticks se devuelve a mano. Recargas:
+    se respeta la recarga vanilla del item del slot y se aprende la duración de paquetes de recarga que llegan
+    ≤10 ticks tras pulsar; si no, `skillDefaultCooldownTicks`. La tecla del slot ya seleccionado (espada) no envía
+    nada (limitación de vanilla). Mixins registran barra de acción, títulos, slot forzado y recargas → `/saf dump`
+    ("Respuestas del servidor") para averiguar cómo muestra SAOWorld la recarga.
+
 ## Pendiente
+- **Skills:** pedir un `/saf dump` tras una pelea para ver cómo muestra el servidor las recargas y ajustar.
 - **Cristal curativo:** se supone que se usa con clic derecho; confirmar en juego (desactivar con useHealingItems).
 - **Skills:** sin iconos de skills en el hotbar el bot no lanza skills (sólo ataque básico). Falta un `/saf dump`
   hecho EN modo combate para ver qué cambia y cómo se lanzan.

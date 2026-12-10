@@ -46,7 +46,10 @@ Al farmear un spot el bot va al punto, ataca/recolecta los objetivos de ese spot
 ### Combate
 - Si el bot está activo y recibes daño de un mob se pasa a modo combate; al acabar la amenaza se continúa el plan.
 - Equipa el arma (`armes:*` en el hotbar), clic derecho para entrar en modo combate, y lanza las skills con
-  los slots del hotbar (rotación con enfriamientos), con ataque básico de relleno.
+  las teclas 1-9 (rotación por `skillSlots`, sin repetir una tecla hasta su recarga; la recarga se aprende de los
+  paquetes del servidor o usa `skillDefaultCooldownTicks`), con ataque básico de relleno. `useSkills: false` las
+  desactiva. La tecla del slot del arma no se puede lanzar (vanilla no envía nada al pulsar el slot ya
+  seleccionado). `/saf dump` muestra las respuestas del servidor (barra de acción, títulos, recargas).
 - Vida < 25 % → sale del modo combate y huye; espera a tener el 100 % y vuelve al farmeo.
 - Los recursos se recolectan con la herramienta del tipo en el hotbar: `outils:pioche*` (minerales),
   `outils:hache*` (árboles), `outils:cisaille*` (hierbas).

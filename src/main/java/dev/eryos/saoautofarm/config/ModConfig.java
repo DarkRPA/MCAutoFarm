@@ -73,6 +73,8 @@ public final class ModConfig {
 	public int unreachableTargetSeconds = 20;
 	/** Segundos que se ignora un mob inalcanzable. */
 	public int unreachableIgnoreSeconds = 120;
+	/** Lanzar skills (teclas 1-9 en modo combate). */
+	public boolean useSkills = true;
 	/** Ticks mínimos entre dos skills. */
 	public int skillCastIntervalTicks = 12;
 	/** Enfriamiento asumido de cada slot si el servidor no envía cooldown de item. */

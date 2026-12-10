@@ -145,6 +145,17 @@ public final class Commands {
 			var estimate = bot.combat().lastEstimate();
 			if (estimate != null) out.append("estimacionPelea=").append(estimate).append('\n');
 		}
+		if (bot.ready()) out.append(bot.combat().skills().describe()).append('\n');
+		out.append("\n== Respuestas del servidor (barra de acción, títulos, slots, recargas)\n");
+		for (String entry : dev.eryos.saoautofarm.debug.ServerFeedbackLog.entries()) out.append(entry).append('\n');
+		java.util.List<String> cooldownLines = new java.util.ArrayList<>();
+		for (int slot = 0; slot < 9; slot++) {
+			var stack = mc.player.getInventory().getItem(slot);
+			if (!stack.isEmpty() && mc.player.getCooldowns().isOnCooldown(stack)) {
+				cooldownLines.add((slot + 1) + "=" + Math.round(mc.player.getCooldowns().getCooldownPercent(stack, 0f) * 100) + "%");
+			}
+		}
+		out.append("recargasHotbar=").append(cooldownLines).append('\n');
 		out.append("skillsEnHotbar=").append(dev.eryos.saoautofarm.control.Actions.hotbarShowsSkills(mc)).append('\n');
 		if (bot.ready()) out.append("modoCombateSegunBot=").append(bot.combat().inCombatMode(mc)).append('\n');
 		// pistas para detectar el modo combate: componentes del item en mano, mano secundaria y efectos

@@ -75,9 +75,7 @@ public final class CombatController {
 	private TrackedEntity threat;
 	private Vec3 threatPos;
 	private long lastDamageTick = -100000, lastSeenTargetTick, tick;
-	private long lastCastTick = -1000;
-	private final long[] slotReadyAt = new long[9];
-	private int nextSkill;
+	private final SkillCaster skills;
 	/** true si el último engage vino de un ataque recibido (defensa) y no del farmeo. */
 	private boolean defensive;
 	private String status = "";
@@ -113,6 +111,16 @@ public final class CombatController {
 		this.scanner = scanner;
 		this.learner = learner;
 		this.threats = threats;
+		this.skills = new SkillCaster(cfg);
+	}
+
+	public SkillCaster skills() {
+		return skills;
+	}
+
+	/** Paquete de recarga de item recibido del servidor (posible recarga de la skill recién lanzada). */
+	public void onCooldownPacket(int durationTicks) {
+		skills.onCooldownPacket(durationTicks, tick);
 	}
 
 	public ThreatAssessor threats() {
@@ -227,6 +235,7 @@ public final class CombatController {
 		if (handleDeathOrRespawn(mc)) return;
 		removeExpiredIgnores();
 		threats.tick(mc, scanner, tick);
+		skills.tick(mc, tick);
 		restoreSlotAfterHealing(mc);
 		trimRecentHits();
 		if (phase == Phase.IDLE) {
@@ -317,8 +326,7 @@ public final class CombatController {
 		if (!prepareCombatMode(mc)) return;
 		if (err > 12f) return;
 
-		if (tick - lastCastTick >= cfg.skillCastIntervalTicks && castSkill(mc)) {
-			lastCastTick = tick;
+		if (skills.tryCast(mc, tick)) {
 			registerHit();
 			return;
 		}
@@ -389,20 +397,6 @@ public final class CombatController {
 			say(mc, target.entry.name() + " inalcanzable (" + reason + "), cambio de objetivo.");
 		}
 		finish();
-	}
-
-	private boolean castSkill(Minecraft mc) {
-		int[] slots = cfg.skillSlots;
-		for (int i = 0; i < slots.length; i++) {
-			int s = slots[(nextSkill + i) % slots.length];
-			if (s < 0 || s > 8 || tick < slotReadyAt[s]) continue;
-			if (!Actions.isUsableSkill(mc, s)) continue;
-			Actions.selectSlot(mc, s);
-			slotReadyAt[s] = tick + cfg.skillDefaultCooldownTicks;
-			nextSkill = (nextSkill + i + 1) % slots.length;
-			return true;
-		}
-		return false;
 	}
 
 	// ------------------------------------------------------------------ huida y recuperación
