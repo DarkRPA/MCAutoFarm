@@ -71,6 +71,12 @@ public final class ModConfig {
 	public double decorativeNpcRadius = 8;
 	@Setting(category = "Farmeo", label = "Ataques sin daño para dejar un mob", description = "Si un mob no muestra daño tras estos ataques se trata como NPC o decorado y se deja. 0 = desactivado.", min = 0.0, max = 20.0)
 	public int attacksWithoutDamageLimit = 2;
+	@Setting(category = "Farmeo", label = "Mobs que aparecen al recolectar", description = "Modelos que a veces aparecen al recolectar un recurso (p. ej. sapin_maudit al talar abetos): si están cerca se matan antes de seguir.")
+	public String[] harvestSpawnMobs = {"sapin_maudit"};
+	@Setting(category = "Farmeo", label = "Radio de mobs que aparecen al recolectar", description = "Distancia al recurso recolectado en la que un mob nuevo se considera invocado por recolectar y se mata primero. 0 = desactivado.", min = 0.0, max = 32.0)
+	public double harvestSpawnRadius = 10;
+	@Setting(category = "Farmeo", label = "Ventana de mobs que aparecen al recolectar (s)", description = "Segundos tras recolectar en los que un mob nuevo junto al recurso cuenta como invocado.", min = 1.0, max = 120.0)
+	public int harvestSpawnWindowSeconds = 20;
 	@Setting(category = "Farmeo", label = "Coste de subir (elegir objetivo)", description = "Al elegir el objetivo más cercano, cada bloque que esté más alto cuenta como estos bloques de recorrido (subir suele exigir rodeos).", min = 0.0, max = 20.0)
 	public double targetClimbWeight = 3;
 	@Setting(category = "Farmeo", label = "Coste de bajar (elegir objetivo)", description = "Al elegir el objetivo más cercano, cada bloque que esté más bajo cuenta como estos bloques de recorrido.", min = 0.0, max = 20.0)

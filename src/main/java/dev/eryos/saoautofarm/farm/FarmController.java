@@ -15,7 +15,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -51,6 +53,7 @@ public final class FarmController {
 	private String depletionFingerprint;
 	private long depletionCheckTick;
 	private final Map<String, Long> blacklist = new HashMap<>();
+	private final HarvestSpawnWatch harvestSpawns = new HarvestSpawnWatch();
 	private Vec3 gotoTarget;
 	private String status = "";
 
@@ -189,7 +192,10 @@ public final class FarmController {
 		}
 
 		// FARM
+		if (engageHarvestSpawn(mc)) return;
 		if (harvester.target() != null) {
+			TrackedEntity harvesting = harvester.target();
+			harvestSpawns.recordHarvest(harvesting.pos.x, harvesting.box().minY, harvesting.pos.z, tick);
 			Harvester.Result r = harvester.tick(mc, tick);
 			status = harvester.status();
 			if (r == Harvester.Result.RUNNING) return;
@@ -238,6 +244,31 @@ public final class FarmController {
 		// único spot disponible: quedarse en él hasta que reaparezcan objetivos
 		status = "Esperando objetivos en " + zone.name + " " + plan.progress(ctx);
 		returnToSpot(mc, zone);
+	}
+
+	/**
+	 * Si al recolectar ha aparecido un mob invocado (p. ej. sapin_maudit al talar un abeto), se deja de recolectar y
+	 * se le ataca. Tiene prioridad sobre el plan y no se evita aunque la estimación de pelea sea mala: el combate
+	 * sigue huyendo si la vida baja de la reserva.
+	 * @return true si se ha empezado a pelear con él
+	 */
+	private boolean engageHarvestSpawn(Minecraft mc) {
+		if (cfg.harvestSpawnRadius <= 0) return false;
+		long windowTicks = cfg.harvestSpawnWindowSeconds * 20L;
+		harvestSpawns.forgetOlderThan(tick, windowTicks);
+		Set<String> knownSpawnModels = new HashSet<>(Arrays.asList(cfg.harvestSpawnMobs));
+		Vec3 me = mc.player.position();
+		for (TrackedEntity mob : scanner.all()) {
+			if (!mob.isRealMob() || !mob.alive() || combat.isIgnored(mob)) continue;
+			boolean spawned = harvestSpawns.isHarvestSpawn(mob.model(), mob.pos.x, mob.box().minY, mob.pos.z,
+					mob.firstSeenTick, mob.distanceTo(me), knownSpawnModels, cfg.harvestSpawnRadius, windowTicks);
+			if (!spawned) continue;
+			harvester.cancel();
+			say(mc, mob.entry.name() + " ha aparecido al recolectar: lo mato antes de seguir.");
+			combat.engage(mob, false);
+			return true;
+		}
+		return false;
 	}
 
 	/** Mientras se farmea, calcula en segundo plano el camino al spot al que se irá después. */

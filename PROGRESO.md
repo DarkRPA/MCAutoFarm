@@ -345,6 +345,14 @@ Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
     Ojo: la regla de decorado junto a NPC (punto 38) sólo aplica a mobs; un abeto decorativo en una ciudad sí
     se intentaría talar.
 
+40. **Mobs que aparecen al recolectar** (dump 11-12 17:40: al talar un `sapin_noel` aparece un `sapin_maudit`).
+    `farm/HarvestSpawnWatch` (+test) anota dónde/cuándo se recolecta; `FarmController.engageHarvestSpawn` (antes del
+    harvester, en estado FARM) cancela la recolección y ataca a un mob real si: su modelo está en `harvestSpawnMobs`
+    (por defecto `sapin_maudit`) y está a ≤ `harvestSpawnRadius` (10) del jugador, o apareció (firstSeenTick) en
+    ±`harvestSpawnWindowSeconds` (20) de recolectar y a ≤ radio del recurso. Ignora jefe/estimación previa (la
+    huida por vida sigue). Además `EntityScanner.withinHeightOf`: la Interaction se empareja si el ancla cae dentro
+    de su altura ±2 (el sapin_maudit tiene el ancla 6 bloques sobre la base y antes cogía el area_effect_cloud).
+
 ## Pendiente
 - **Skills:** pedir un `/saf dump` tras una pelea: comprobar en "Respuestas del servidor" que aparecen líneas
   "tecla N lanzada (efecto <modelo>)" y que las recargas aprendidas tienen sentido. Si no aparecen efectos, buscar

@@ -180,11 +180,20 @@ public final class EntityScanner {
 		return t;
 	}
 
+	/**
+	 * ¿La altura del ancla del modelo cae dentro de la hitbox (con 2 bloques de margen)? Los modelos grandes tienen el
+	 * ancla muy por encima de la base: el sapin_maudit la tiene 6 bloques más arriba de su hitbox de 12,5 de alto.
+	 */
+	private static boolean withinHeightOf(Entity hitbox, double anchorY) {
+		double margin = 2;
+		return anchorY >= hitbox.getY() - margin && anchorY <= hitbox.getY() + hitbox.getBbHeight() + margin;
+	}
+
 	private static Entity nearestInteraction(List<Entity> candidates, Vec3 pos) {
 		Entity best = null;
 		double bestD = 1.5 * 1.5;
 		for (Entity c : candidates) {
-			if (!(c instanceof Interaction) || Math.abs(c.getY() - pos.y) > 2) continue;
+			if (!(c instanceof Interaction) || !withinHeightOf(c, pos.y)) continue;
 			double dx = c.getX() - pos.x, dz = c.getZ() - pos.z, d = dx * dx + dz * dz;
 			if (d < bestD) {
 				bestD = d;
