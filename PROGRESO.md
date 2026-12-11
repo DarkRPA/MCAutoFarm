@@ -338,6 +338,13 @@ Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
     - Los decorativos no son objetivos, no crean spots, no cuentan como amenaza ni para huir (`farmable()`,
       `isRealMob()`, `nearest`). El dump los marca `DECORATIVO`.
 
+39. **Abeto de Navidad (`sapin_noel`) como recurso** (dump 11-12 17:32: "Cosecha de invierno 1/20" al talarlo con
+    hacha). Estaba en IGNORE_PATTERNS como decorado. Ahora regla de recurso AXE/wood en `PackCatalogBuilder`,
+    `extract_pack.py` y catalog.json (drops de la familia "sapin"); `RULES_VERSION=3` para regenerar el catálogo
+    del servidor al entrar; nombre "Abeto de Navidad" en names_es.json. Test `catalog/ModelClassificationTest`.
+    Ojo: la regla de decorado junto a NPC (punto 38) sólo aplica a mobs; un abeto decorativo en una ciudad sí
+    se intentaría talar.
+
 ## Pendiente
 - **Skills:** pedir un `/saf dump` tras una pelea: comprobar en "Respuestas del servidor" que aparecen líneas
   "tecla N lanzada (efecto <modelo>)" y que las recargas aprendidas tienen sentido. Si no aparecen efectos, buscar

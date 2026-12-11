@@ -48,7 +48,7 @@ IGNORE_PATTERNS = [
     r"^blocage$", r"^contre_simple$", r"^recul_tactique$", r"^puissance_temporelle$", r"^coloration$",
     r"^internal_fire$", r"^explosive_rush$", r"^sudden_throwing_strike$", r"^skill_", r"_hit$", r"_slash$",
     r"_crack$", r"_whirl$", r"_zone$", r"_griffure$", r"_morsure$", r"_hurlement$", r"_crachat",
-    r"^nuage_", r"^monument$", r"^puits", r"^totem_", r"^altar_", r"^mannequin$", r"^livre_", r"^sapin_noel$",
+    r"^nuage_", r"^monument$", r"^puits", r"^totem_", r"^altar_", r"^mannequin$", r"^livre_",
     r"_os$", r"_tete$", r"_root$", r"_am$", r"^beast_hit", r"^chocobo$", r"^maincoon$", r"^dodo$",
     r"^overlord_destrier$", r"^slime_royale_block$", r"^slime_royal_minion$",
 ]
@@ -56,6 +56,7 @@ NPC_PATTERNS = [r"^scene_townsfolk", r"^akihiko_kayaba$"]
 RESOURCE_RULES = [  # (regex, herramienta, categoría)
     (r"^minerais_", "PICKAXE", "ore"),
     (r"^arbre_", "AXE", "wood"),
+    (r"^sapin_noel$", "AXE", "wood"),  # abeto de Navidad: recurso de tala, no decorado
     (r"^mielaurier_cristallise$", "PICKAXE", "ore"),
     (r"^(zone_de_peche|zone_peche_.*)$", "FISHING_ROD", "fishing"),
     (r"^(herbe_fraiche|oseille|ortie|trefle|belladone|champignon|racines_manioc|fleur_bleue|jeune_cactus"

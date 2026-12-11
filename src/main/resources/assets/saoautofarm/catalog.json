@@ -2385,10 +2385,18 @@
    "type": "MOB"
   },
   "sapin_noel": {
-   "category": "ignore",
-   "name": "Sapin noel",
-   "tool": "NONE",
-   "type": "IGNORE"
+   "category": "wood",
+   "drops": [
+    "noel:ressources/bois_sapin_noel",
+    "noel:ressources/coeur_sapin",
+    "saoworld:ressources/bois_sapin",
+    "saoworld:ressources/buche_sapin"
+   ],
+   "icon": "noel:textures/1u.png",
+   "iconItem": "noel:ressources/bois_sapin_noel",
+   "name": "Abeto de Navidad",
+   "tool": "AXE",
+   "type": "RESOURCE"
   },
   "scarabee": {
    "category": "mob",

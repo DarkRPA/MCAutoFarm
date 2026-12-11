@@ -52,13 +52,15 @@ public final class PackCatalogBuilder {
 			"^blocage$", "^contre_simple$", "^recul_tactique$", "^puissance_temporelle$", "^coloration$",
 			"^internal_fire$", "^explosive_rush$", "^sudden_throwing_strike$", "^skill_", "_hit$", "_slash$",
 			"_crack$", "_whirl$", "_zone$", "_griffure$", "_morsure$", "_hurlement$", "_crachat",
-			"^nuage_", "^monument$", "^puits", "^totem_", "^altar_", "^mannequin$", "^livre_", "^sapin_noel$",
+			"^nuage_", "^monument$", "^puits", "^totem_", "^altar_", "^mannequin$", "^livre_",
 			"_os$", "_tete$", "_root$", "_am$", "^beast_hit", "^chocobo$", "^maincoon$", "^dodo$",
 			"^overlord_destrier$", "^slime_royale_block$", "^slime_royal_minion$");
 	private static final List<Pattern> NPC_PATTERNS = compile("^scene_townsfolk", "^akihiko_kayaba$");
 	private static final List<ResourceRule> RESOURCE_RULES = List.of(
 			new ResourceRule(Pattern.compile("^minerais_"), "PICKAXE", "ore"),
 			new ResourceRule(Pattern.compile("^arbre_"), "AXE", "wood"),
+			// abeto de Navidad: se tala con hacha ("Cosecha de invierno", dump 11-12 17:32), no es decorado
+			new ResourceRule(Pattern.compile("^sapin_noel$"), "AXE", "wood"),
 			new ResourceRule(Pattern.compile("^mielaurier_cristallise$"), "PICKAXE", "ore"),
 			new ResourceRule(Pattern.compile("^(zone_de_peche|zone_peche_.*)$"), "FISHING_ROD", "fishing"),
 			new ResourceRule(Pattern.compile("^(herbe_fraiche|oseille|ortie|trefle|belladone|champignon|racines_manioc"
@@ -72,7 +74,7 @@ public final class PackCatalogBuilder {
 	private static final Set<String> BOSSES = Set.of("boss_illfang", "boss_axe", "asterius", "nicholas", "rootlord",
 			"demon_knight", "minotaure", "scorpion_roi", "slime_royal", "gobelin_chef", "sapin_maudit");
 	/** Versión de las reglas del generador: si cambia, el catálogo del servidor guardado se regenera. */
-	public static final int RULES_VERSION = 2;
+	public static final int RULES_VERSION = 3;
 
 	// ---------------------------------------------------------------- drops estimados (como extract_pack.py)
 	/** Prefijos de items fabricados/cocinados: no los suelta nadie directamente. */
