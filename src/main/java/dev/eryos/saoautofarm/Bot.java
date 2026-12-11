@@ -132,6 +132,7 @@ public final class Bot implements PlanContext {
 		combat.tick(mc, tick);
 		farm.tick(mc, tick, this);
 		if (!farm.active() && !combat.active() && path.status() == PathExecutor.Status.MOVING) path.stop();
+		dev.eryos.saoautofarm.debug.PathVisualizer.tick(mc, path);
 
 		if (tick % 100 == 0) {
 			List<Zone> zones = store.zones(dim);

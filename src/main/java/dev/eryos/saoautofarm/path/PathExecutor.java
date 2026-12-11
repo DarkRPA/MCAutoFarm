@@ -102,6 +102,12 @@ public final class PathExecutor {
 	private Path lastDebugPath;
 	private long debugTicks;
 	private long pendingSubmittedAtMs;
+	/** Última búsqueda lanzada para moverse ya y último precálculo (para dibujarlos con /saf verpath). */
+	private SearchMonitor currentSearch, prefetchSearch;
+	/** Decisión de movimiento del último tick (andar, saltar, pared...), para la depuración en pantalla. */
+	private String movementDecision = "-";
+	/** Punto hacia el que se gira en el último tick (x, z), o null. */
+	private double[] lastSteerPoint;
 	/** Bloques donde se ha atascado en este viaje: el pathfinder los evita. */
 	private final java.util.Set<Long> blockedPositions = new java.util.HashSet<>();
 
@@ -170,7 +176,7 @@ public final class PathExecutor {
 		clearPrefetch();
 		prefetchGoal = target;
 		prefetchOrigin = me;
-		prefetched = AsyncPathfinder.submit(request(mc, playerNode(mc.player), target, radius), true);
+		prefetched = AsyncPathfinder.submit(request(mc, playerNode(mc.player), target, radius, true), true);
 	}
 
 	public void clearPrefetch() {
@@ -183,6 +189,8 @@ public final class PathExecutor {
 	/** Para el movimiento. El camino precalculado se conserva. */
 	public void stop() {
 		status = Status.IDLE;
+		movementDecision = "-";
+		lastSteerPoint = null;
 		goal = null;
 		path = null;
 		repathRequested = false;
@@ -215,6 +223,41 @@ public final class PathExecutor {
 
 	public int waypointIndex() {
 		return index;
+	}
+
+	/** Búsqueda en curso (o la última) para moverse ya; null si aún no se ha lanzado ninguna. */
+	public SearchMonitor currentSearch() {
+		return currentSearch;
+	}
+
+	/** Último precálculo lanzado (siguiente destino); null si no hay. */
+	public SearchMonitor prefetchSearch() {
+		return prefetched == null ? null : prefetchSearch;
+	}
+
+	/** ¿Hay un cálculo de camino pendiente para moverse ya? */
+	public boolean isCalculating() {
+		return pending != null && !pending.isDone();
+	}
+
+	/** Radio de llegada del destino actual. */
+	public double goalRadius() {
+		return radius;
+	}
+
+	/** Decisión de movimiento del último tick (andar, saltar escalón...). */
+	public String movementDecision() {
+		return movementDecision;
+	}
+
+	/** Punto (x, z) hacia el que se giraba en el último tick, o null. */
+	public double[] lastSteerPoint() {
+		return lastSteerPoint;
+	}
+
+	/** Ticks acumulados sin avanzar (detector de atascos). */
+	public int stuckTicks() {
+		return stuckTicks;
 	}
 
 	public int failures() {
@@ -258,14 +301,14 @@ public final class PathExecutor {
 		if (repathRequested && pending == null) {
 			// nuevo destino: calcularlo desde aquí mientras se sigue el camino anterior
 			repathRequested = false;
-			pending = AsyncPathfinder.submit(request(mc, playerNode(player), goal, radius), false);
+			pending = AsyncPathfinder.submit(request(mc, playerNode(player), goal, radius, false), false);
 			pendingIsContinuation = false;
 			pendingSubmittedAtMs = System.currentTimeMillis();
 		}
 
 		if (path == null) {
 			if (pending == null && --ticksUntilRetry <= 0) {
-				pending = AsyncPathfinder.submit(request(mc, playerNode(player), goal, radius), false);
+				pending = AsyncPathfinder.submit(request(mc, playerNode(player), goal, radius, false), false);
 				pendingIsContinuation = false;
 				pendingSubmittedAtMs = System.currentTimeMillis();
 				logEvent("calculando camino desde " + playerNode(player));
@@ -305,9 +348,13 @@ public final class PathExecutor {
 		// con un giro grande primero se encara la dirección (como una persona), sin empujar contra lo que haya delante
 		input.forward = yawError < TURN_IN_PLACE_ANGLE;
 		input.sprint = cfg.sprint && !player.isInWater() && yawError < 50f;
-		boolean needsJump = player.isInWater() || stepUpAhead(grid, player, feetY)
-				|| (player.horizontalCollision && player.onGround() && !wallTooHighAhead(grid, player, feetY));
-		input.jump = needsJump || shouldSprintJump(grid, player, aim, feetY, yawError);
+		boolean swimming = player.isInWater();
+		boolean stepUp = stepUpAhead(grid, player, feetY);
+		boolean jumpAfterBump = player.horizontalCollision && player.onGround() && !wallTooHighAhead(grid, player, feetY);
+		boolean sprintJump = shouldSprintJump(grid, player, aim, feetY, yawError);
+		input.jump = swimming || stepUp || jumpAfterBump || sprintJump;
+		lastSteerPoint = steerPoint;
+		movementDecision = describeMovement(grid, player, feetY, yawError, swimming, stepUp, jumpAfterBump, sprintJump);
 
 		handleStuck(player, grid, feetY, yawError, steerPoint);
 		watchProgress(player);
@@ -411,14 +458,37 @@ public final class PathExecutor {
 	 */
 	private static boolean stepUpAhead(WorldGrid grid, LocalPlayer player, int feetY) {
 		if (!player.onGround()) return false;
-		int[] ahead = blockAhead(player, 0.8);
-		int bx = ahead[0], bz = ahead[1];
-		if (bx == player.getBlockX() && bz == player.getBlockZ()) return false;
-		int level = AStarPathfinder.standable(grid, bx, feetY, bz) ? feetY : AStarPathfinder.standableLevelAbove(grid, bx, feetY, bz);
-		if (level == AStarPathfinder.NO_LEVEL) return false;
-		double rise = AStarPathfinder.floorY(grid, bx, level, bz) - player.getY();
+		double rise = riseAhead(grid, player, feetY);
 		// medias alturas se suben andando; hasta un salto, saltando; más alto no se intenta
 		return rise > AStarPathfinder.MAX_STEP_RISE && rise <= AStarPathfinder.MAX_JUMP_RISE;
+	}
+
+	/**
+	 * Subida real del suelo del bloque de delante (en la dirección de la mirada) respecto a los pies.
+	 * @return Subida en bloques (negativa si baja), o NaN si delante no hay dónde ponerse de pie o es el mismo bloque
+	 */
+	private static double riseAhead(WorldGrid grid, LocalPlayer player, int feetY) {
+		int[] ahead = blockAhead(player, 0.8);
+		int bx = ahead[0], bz = ahead[1];
+		if (bx == player.getBlockX() && bz == player.getBlockZ()) return Double.NaN;
+		int level = AStarPathfinder.standable(grid, bx, feetY, bz) ? feetY : AStarPathfinder.standableLevelAbove(grid, bx, feetY, bz);
+		if (level == AStarPathfinder.NO_LEVEL) return Double.NaN;
+		return AStarPathfinder.floorY(grid, bx, level, bz) - player.getY();
+	}
+
+	/** Texto con la decisión de movimiento de este tick (para la depuración en pantalla). */
+	private static String describeMovement(WorldGrid grid, LocalPlayer player, int feetY, float yawError, boolean swimming,
+										   boolean stepUp, boolean jumpAfterBump, boolean sprintJump) {
+		double rise = riseAhead(grid, player, feetY);
+		String riseText = Double.isNaN(rise) ? "" : String.format(java.util.Locale.ROOT, " (escalón %+.2f)", rise);
+		if (swimming) return "nadar";
+		if (yawError >= TURN_IN_PLACE_ANGLE) return "girando sin avanzar";
+		if (stepUp) return "saltar escalón" + riseText;
+		if (jumpAfterBump) return "saltar tras chocar" + riseText;
+		if (sprintJump) return "correr saltando";
+		if (!Double.isNaN(rise) && rise > AStarPathfinder.MAX_JUMP_RISE) return "subida imposible delante" + riseText;
+		if (!Double.isNaN(rise) && rise > 0.01) return "subir andando" + riseText;
+		return "andar" + riseText;
 	}
 
 	/** Correr saltando: en suelo, corriendo, casi recto y con un tramo llano y despejado por delante. */
@@ -532,7 +602,7 @@ public final class PathExecutor {
 
 	private void requestContinuation(Minecraft mc) {
 		if (pending != null) return;
-		pending = AsyncPathfinder.submit(request(mc, path.last(), goal, radius), false);
+		pending = AsyncPathfinder.submit(request(mc, path.last(), goal, radius, false), false);
 		pendingIsContinuation = true;
 		pendingSubmittedAtMs = System.currentTimeMillis();
 		logEvent("pidiendo continuación desde " + path.last());
@@ -643,11 +713,18 @@ public final class PathExecutor {
 		}
 	}
 
-	private AsyncPathfinder.Request request(Minecraft mc, Node start, Vec3 target, double goalRadius) {
+	/**
+	 * Prepara una petición de cálculo y su monitor de depuración (se guarda para dibujar la búsqueda en vivo).
+	 * @param prefetch true si es un precálculo del siguiente destino
+	 */
+	private AsyncPathfinder.Request request(Minecraft mc, Node start, Vec3 target, double goalRadius, boolean prefetch) {
 		Node goalNode = new Node(Mth.floor(target.x), Mth.floor(target.y), Mth.floor(target.z));
+		SearchMonitor monitor = new SearchMonitor(start, goalNode);
+		if (prefetch) prefetchSearch = monitor;
+		else currentSearch = monitor;
 		// margen: el jugador da por alcanzado un punto a cierta distancia de su centro
 		return new AsyncPathfinder.Request(grid(mc), cfg.pathMaxNodes, cfg.pathHeuristicWeight,
-				start, goalNode, Math.max(0.5, goalRadius - 0.7), target.x, target.z);
+				start, goalNode, Math.max(0.5, goalRadius - 0.7), target.x, target.z, monitor);
 	}
 
 	private WorldGrid grid(Minecraft mc) {

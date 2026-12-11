@@ -155,6 +155,17 @@ Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
     - `nextWaypointIndex(grid, …)` mide la altura del punto de paso desde su suelo real.
     - Tests: `SnowPathfindingTest`.
 
+20. **`/saf verpath`** (`debug/PathVisualizer`, `debug/PathDebugHud`, `path/SearchMonitor`): dibuja en el mundo
+    con los *gizmos* de vanilla (`Gizmos.line/point/cuboid/circle/arrow/billboardText` dentro de
+    `mc.collectPerTickGizmos()`, se emiten cada tick al final de `Bot.endTick`): camino seguido (gris recorrido,
+    amarillo tramo actual, verde resto, índice de cada punto), nodos A* (azul) con los saltos marcados en naranja y
+    su subida, destino y radio (rojo), bloques marcados como obstáculo, flecha hacia el punto de giro (magenta), la
+    búsqueda en curso (nodos explorados recientes + mejor camino parcial, publicado por el A* cada 128
+    expansiones vía `SearchMonitor`) y el precálculo (azul oscuro). Panel a la derecha: estado, destino, punto de
+    paso, cálculo/precálculo (nodos, ms), pies (y, nodo, suelo real), decisión de movimiento
+    (`PathExecutor.movementDecision`: andar / subir andando / saltar escalón / subida imposible...), teclas y
+    último evento.
+
 ## Pendiente
 - **Skills:** pedir un `/saf dump` tras una pelea para ver cómo muestra el servidor las recargas y ajustar.
 - **Cristal curativo:** se supone que se usa con clic derecho; confirmar en juego (desactivar con useHealingItems).

@@ -1,6 +1,7 @@
 package dev.eryos.saoautofarm;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.eryos.saoautofarm.debug.PathDebugHud;
 import dev.eryos.saoautofarm.ui.Commands;
 import dev.eryos.saoautofarm.ui.FarmScreen;
 import dev.eryos.saoautofarm.ui.Hud;
@@ -52,6 +53,7 @@ public class SaoAutoFarm implements ClientModInitializer {
 		});
 
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "status"), Hud::render);
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "path_debug"), PathDebugHud::render);
 		ClientCommandRegistrationCallback.EVENT.register((d, ctx) -> Commands.register(d));
 	}
 }

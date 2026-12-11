@@ -34,10 +34,14 @@ public final class AStarPathfinder {
 	private static final double TURN_PENALTY = 0.35;
 	/** Cada cuántas expansiones se comprueba si el cálculo se ha cancelado. */
 	private static final int INTERRUPT_CHECK_INTERVAL = 512;
+	/** Cada cuántas expansiones se publica el mejor camino parcial al monitor de depuración. */
+	private static final int MONITOR_PUBLISH_INTERVAL = 128;
 
 	private final BlockGrid grid;
 	private final int maxNodes;
 	private final double heuristicWeight;
+	/** Observador de la búsqueda en curso (para dibujarla en vivo), o null. */
+	private SearchMonitor monitor;
 
 	public AStarPathfinder(BlockGrid grid, int maxNodes) {
 		this(grid, maxNodes, 1.1);
@@ -146,6 +150,24 @@ public final class AStarPathfinder {
 	 * @param goalZ Z exacta del destino
 	 */
 	public Path find(Node start, Node goal, double goalRadius, double goalX, double goalZ) {
+		try {
+			Path result = search(start, goal, goalRadius, goalX, goalZ);
+			if (monitor != null) monitor.publishBestPartialPath(result.nodes());
+			return result;
+		} finally {
+			if (monitor != null) monitor.markFinished();
+		}
+	}
+
+	/**
+	 * Activa la publicación del progreso de la búsqueda (nodos explorados y mejor camino parcial).
+	 * @param monitor Monitor que recibe el progreso, o null para desactivarlo
+	 */
+	public void setMonitor(SearchMonitor monitor) {
+		this.monitor = monitor;
+	}
+
+	private Path search(Node start, Node goal, double goalRadius, double goalX, double goalZ) {
 		start = snapToGround(start);
 		Map<Long, Rec> recs = new HashMap<>();
 		PriorityQueue<Rec> open = new PriorityQueue<>(new ByEstimatedCost());
@@ -169,6 +191,10 @@ public final class AStarPathfinder {
 			if (hd < bestH) {
 				bestH = hd;
 				best = cur;
+			}
+			if (monitor != null) {
+				monitor.onExpanded(n);
+				if (expanded % MONITOR_PUBLISH_INTERVAL == 0) monitor.publishBestPartialPath(rebuild(best));
 			}
 			if (Math.hypot(n.x() + 0.5 - goalX, n.z() + 0.5 - goalZ) <= goalRadius && Math.abs(n.y() - goal.y()) <= 3) {
 				return new Path(rebuild(cur), true);

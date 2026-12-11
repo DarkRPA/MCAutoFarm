@@ -19,7 +19,7 @@ import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 
 /**
- * /saf dump | pathdebug | stop | menu | spot crear "&lt;nombre&gt;" [radio] | ir &lt;x&gt; &lt;z&gt; | olvidar [modelo]
+ * /saf dump | pathdebug | verpath | stop | menu | spot crear "&lt;nombre&gt;" [radio] | ir &lt;x&gt; &lt;z&gt; | olvidar [modelo]
  * | olvidardrops &lt;modelo&gt;
  */
 public final class Commands {
@@ -30,6 +30,7 @@ public final class Commands {
 		d.register(literal("saf")
 				.then(literal("dump").executes(c -> dump(c.getSource())))
 				.then(literal("pathdebug").executes(new dev.eryos.saoautofarm.debug.PathDebugCommand()))
+				.then(literal("verpath").executes(new dev.eryos.saoautofarm.debug.PathViewCommand()))
 				.then(literal("stop").executes(c -> {
 					Bot.get().stopAll(Minecraft.getInstance());
 					return msg(c.getSource(), "Detenido.");
