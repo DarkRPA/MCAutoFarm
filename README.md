@@ -18,6 +18,7 @@ el farmeo y el combate.
 | **Fin** (configurable) | Detener todo |
 | `/saf dump` | Diagnóstico (se copia al portapapeles y se guarda en `config/saoautofarm/dump.txt`) |
 | `/saf verpath` | Activa/desactiva la visualización en tiempo real del camino (verde: camino; amarillo: tramo actual; azul: nodos A*; naranja: saltos y búsqueda en curso; rojo: destino y obstáculos; magenta: dirección) y un panel de depuración a la derecha de la pantalla |
+| `/saf estimacion` | Activa/desactiva la estimación de peleas (`preventiveRetreat`): desactivada, no evita peleas ni huye de forma preventiva; sólo huye al bajar de `retreatHealthRatio` |
 | `/saf pathdebug` | Exporta el último camino, el historial de movimiento y el mundo alrededor a `config/saoautofarm/pathdebug/pathdebug-<fecha>.json` (ruta copiada al portapapeles) |
 | `/saf spot crear "<nombre>" [radio]` | Crea un spot manual en tu posición (radio por defecto 16) |
 | `/saf ir <x> <z>` | Ir a unas coordenadas con pathfinding |

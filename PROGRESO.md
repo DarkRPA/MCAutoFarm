@@ -247,6 +247,9 @@ Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
       progreso, códigos de glifos y componente de cada barra. Objetivo: ver si BetterHud dibuja ahí las recargas
       de las skills para leerlas directamente. Pendiente de un dump con skills en recarga.
 
+27. **`/saf estimacion`** (`ui/FightEstimationCommand`): alterna `preventiveRetreat` y lo guarda en config.json.
+    Desactivada: `wouldWin` siempre true y sin huida preventiva; la huida por vida baja (`retreatHealthRatio`) sigue.
+
 ## Pendiente
 - **Skills:** pedir un `/saf dump` tras una pelea: comprobar en "Respuestas del servidor" que aparecen líneas
   "tecla N lanzada (efecto <modelo>)" y que las recargas aprendidas tienen sentido. Si no aparecen efectos, buscar
