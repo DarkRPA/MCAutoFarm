@@ -66,7 +66,7 @@ public final class PathDebugExporter {
 		WorldGrid grid = new WorldGrid(level, executor.blockedPositions());
 		Path path = executor.lastDebugPath();
 		Vec3 goal = executor.lastDebugGoal();
-		int feetY = (int) Math.floor(player.getY() + 0.5);
+		int feetY = PathExecutor.playerNode(player).y();
 
 		Region region = computeRegion(player, goal, path);
 		JsonObject root = new JsonObject();

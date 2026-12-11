@@ -280,7 +280,8 @@ public final class PathExecutor {
 
 	private void followPath(Minecraft mc, LocalPlayer player) {
 		List<Node> waypoints = path.nodes();
-		advanceIndex(player, waypoints);
+		WorldGrid grid = grid(mc);
+		advanceIndex(grid, player, waypoints);
 
 		if (index >= waypoints.size()) {
 			if (path.complete()) {
@@ -293,7 +294,6 @@ public final class PathExecutor {
 		}
 		if (!path.complete() && waypoints.size() - index <= CONTINUATION_MARGIN) requestContinuation(mc);
 
-		WorldGrid grid = grid(mc);
 		int feetY = groundFeetY(player);
 		int aimIndex = PathSmoothing.furthestDirectNode(grid, player.getX(), player.getZ(), feetY, waypoints, index, SMOOTHING_LOOKAHEAD);
 		// si se puede ir en línea recta a un punto posterior, los intermedios ya no hacen falta
@@ -342,8 +342,8 @@ public final class PathExecutor {
 	}
 
 	/** Avanza el índice si el jugador ha alcanzado o sobrepasado alguno de los próximos puntos de paso. */
-	private void advanceIndex(LocalPlayer player, List<Node> waypoints) {
-		index = PathSmoothing.nextWaypointIndex(player.getX(), player.getY(), player.getZ(), waypoints, index,
+	private void advanceIndex(BlockGrid grid, LocalPlayer player, List<Node> waypoints) {
+		index = PathSmoothing.nextWaypointIndex(grid, player.getX(), player.getY(), player.getZ(), waypoints, index,
 				SMOOTHING_LOOKAHEAD + 1, WAYPOINT_REACHED);
 	}
 
@@ -382,8 +382,9 @@ public final class PathExecutor {
 		int[] ahead = blockAhead(player, 0.8);
 		if (ahead[0] == player.getBlockX() && ahead[1] == player.getBlockZ()) return false;
 		if (AStarPathfinder.standable(grid, ahead[0], feetY, ahead[1])) return false;
-		if (!AStarPathfinder.standable(grid, ahead[0], feetY + 1, ahead[1])) return true;
-		double rise = AStarPathfinder.floorY(grid, ahead[0], feetY + 1, ahead[1]) - player.getY();
+		int upperLevel = AStarPathfinder.standableLevelAbove(grid, ahead[0], feetY, ahead[1]);
+		if (upperLevel == AStarPathfinder.NO_LEVEL) return true;
+		double rise = AStarPathfinder.floorY(grid, ahead[0], upperLevel, ahead[1]) - player.getY();
 		return rise > AStarPathfinder.MAX_JUMP_RISE;
 	}
 
@@ -394,23 +395,27 @@ public final class PathExecutor {
 	}
 
 	/**
-	 * Nivel (Y del nodo) en el que está el jugador: en el suelo se redondea (sobre una losa los pies están a media
-	 * altura y cuentan como el nivel de arriba); en el aire se usa el último nivel pisado, para no creer que ya se
-	 * está un bloque más arriba en mitad de un salto.
+	 * Nivel (Y del nodo) en el que está el jugador: en el suelo, el bloque encima del que se pisa (sobre una losa o
+	 * unas capas de nieve los pies están dentro de ese bloque y cuentan como el nivel de arriba); en el aire se usa
+	 * el último nivel pisado, para no creer que ya se está un bloque más arriba en mitad de un salto.
 	 */
 	private int groundFeetY(LocalPlayer player) {
-		if (player.onGround() || player.isInWater()) lastGroundFeetY = (int) Math.floor(player.getY() + 0.5);
+		if (player.isInWater()) lastGroundFeetY = (int) Math.floor(player.getY() + 0.5);
+		else if (player.onGround()) lastGroundFeetY = AStarPathfinder.groundedNodeY(player.getY());
 		return lastGroundFeetY;
 	}
 
-	/** Saltar justo antes de un escalón de un bloque en la dirección de la mirada, sin esperar a chocar. */
+	/**
+	 * Saltar justo antes de un escalón en la dirección de la mirada, sin esperar a chocar. Se decide con la altura
+	 * real del suelo: unas capas de nieve se suben andando, un bloque (con hasta 2 capas de nieve) saltando.
+	 */
 	private static boolean stepUpAhead(WorldGrid grid, LocalPlayer player, int feetY) {
 		if (!player.onGround()) return false;
 		int[] ahead = blockAhead(player, 0.8);
 		int bx = ahead[0], bz = ahead[1];
 		if (bx == player.getBlockX() && bz == player.getBlockZ()) return false;
-		int level = AStarPathfinder.standable(grid, bx, feetY, bz) ? feetY : feetY + 1;
-		if (!AStarPathfinder.standable(grid, bx, level, bz)) return false;
+		int level = AStarPathfinder.standable(grid, bx, feetY, bz) ? feetY : AStarPathfinder.standableLevelAbove(grid, bx, feetY, bz);
+		if (level == AStarPathfinder.NO_LEVEL) return false;
 		double rise = AStarPathfinder.floorY(grid, bx, level, bz) - player.getY();
 		// medias alturas se suben andando; hasta un salto, saltando; más alto no se intenta
 		return rise > AStarPathfinder.MAX_STEP_RISE && rise <= AStarPathfinder.MAX_JUMP_RISE;
@@ -649,7 +654,15 @@ public final class PathExecutor {
 		return new WorldGrid(mc.level, blockedPositions, avoidPoints, avoidRadius);
 	}
 
-	private static Node playerNode(LocalPlayer player) {
-		return new Node(player.getBlockX(), (int) Math.floor(player.getY() + 0.5), player.getBlockZ());
+	/**
+	 * Nodo que ocupa el jugador (bloque de los pies), teniendo en cuenta suelos de colisión baja como la nieve.
+	 * @param player Jugador
+	 * @return Nodo de los pies
+	 */
+	public static Node playerNode(LocalPlayer player) {
+		int nodeY = player.onGround() && !player.isInWater()
+				? AStarPathfinder.groundedNodeY(player.getY())
+				: (int) Math.floor(player.getY() + 0.5);
+		return new Node(player.getBlockX(), nodeY, player.getBlockZ());
 	}
 }

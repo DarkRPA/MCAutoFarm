@@ -9,6 +9,10 @@ import java.util.PriorityQueue;
 
 /**
  * A* sobre bloques: andar (8 direcciones), subir 1 bloque saltando, caer hasta {@link #MAX_DROP} bloques y nadar.
+ * Las subidas se deciden con la altura real del suelo ({@link #floorY}), no con el nivel del nodo: la nieve por capas,
+ * las losas o los caminos de tierra hacen que entre dos nodos haya escalones que se suben andando (&le;
+ * {@link #MAX_STEP_RISE}), saltando (&le; {@link #MAX_JUMP_RISE}, p.ej. un bloque + 2 capas de nieve) o que son
+ * imposibles (un bloque + 3 capas de nieve o más) y obligan a buscar otra ruta.
  * Usa una heurística ponderada (A* "voraz"): con peso &gt; 1 expande muchos menos nodos a cambio de caminos algo
  * más largos que el óptimo, que el ejecutor luego suaviza. Se puede cancelar interrumpiendo el hilo.
  */
@@ -18,6 +22,12 @@ public final class AStarPathfinder {
 	public static final double MAX_JUMP_RISE = 1.15;
 	/** Subida que se hace andando sin saltar (escalón automático de vanilla: 0,6). */
 	public static final double MAX_STEP_RISE = 0.6;
+	/** Resultado de {@link #standableLevelAbove} cuando no hay nivel válido. */
+	public static final int NO_LEVEL = Integer.MIN_VALUE;
+	/** Coste extra de un movimiento que exige saltar. */
+	private static final double JUMP_COST = 0.6;
+	/** Margen para decidir sobre qué bloque se apoyan los pies (imprecisión de coma flotante). */
+	private static final double FEET_EPSILON = 0.01;
 	private static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
 
 	/** Coste extra por cambiar de dirección: favorece tramos rectos aunque sean algo más largos. */
@@ -79,7 +89,41 @@ public final class AStarPathfinder {
 
 	/** ¿Se puede pasar del nodo a al nodo b subiendo como mucho un salto? */
 	public static boolean riseReachable(BlockGrid grid, Node a, Node b) {
-		return floorY(grid, b.x(), b.y(), b.z()) - floorY(grid, a.x(), a.y(), a.z()) <= MAX_JUMP_RISE;
+		return rise(grid, a, b) <= MAX_JUMP_RISE;
+	}
+
+	/** Diferencia de altura real del suelo entre dos nodos (positiva al subir). */
+	public static double rise(BlockGrid grid, Node from, Node to) {
+		return floorY(grid, to.x(), to.y(), to.z()) - floorY(grid, from.x(), from.y(), from.z());
+	}
+
+	/** ¿Pasar del nodo a al b exige saltar (el escalón es más alto que lo que se sube andando)? */
+	public static boolean requiresJump(BlockGrid grid, Node from, Node to) {
+		return rise(grid, from, to) > MAX_STEP_RISE;
+	}
+
+	/**
+	 * Nivel del nodo (Y del bloque que ocupan los pies) de un jugador apoyado en el suelo. Los pies están sobre la
+	 * parte superior de la colisión del bloque de debajo: con 2-4 capas de nieve, una alfombra o una losa los pies
+	 * quedan dentro del bloque de la nieve/losa, pero el nodo es el bloque de encima. Redondear (y + 0,5) colocaba al
+	 * jugador dentro de la nieve cuando ésta medía menos de media altura.
+	 * @param feetY Altura de los pies
+	 * @return Y del nodo
+	 */
+	public static int groundedNodeY(double feetY) {
+		return (int) Math.floor(feetY - FEET_EPSILON) + 1;
+	}
+
+	/**
+	 * Primer nivel por encima de {@code fromY} (uno o dos más arriba) en el que se puede estar de pie en la columna.
+	 * Dos niveles más arriba aparece cuando el bloque de delante tiene nieve encima: el nodo queda sobre la nieve.
+	 * Si se puede subir hay que comprobarlo después con la altura real del suelo ({@link #rise}).
+	 * @return Nivel encontrado o {@link #NO_LEVEL}
+	 */
+	public static int standableLevelAbove(BlockGrid grid, int x, int fromY, int z) {
+		if (standable(grid, x, fromY + 1, z)) return fromY + 1;
+		if (grid.solid(x, fromY, z) && standable(grid, x, fromY + 2, z)) return fromY + 2;
+		return NO_LEVEL;
 	}
 
 	/** ¿Cabe el jugador de pie (2 bloques libres) con suelo sólido o agua debajo? */
@@ -152,6 +196,8 @@ public final class AStarPathfinder {
 	}
 
 	private Node snapToGround(Node n) {
+		// pies dentro de un bloque con colisión baja (nieve, alfombra): el nodo es el de encima
+		if (!standable(n.x(), n.y(), n.z()) && standable(n.x(), n.y() + 1, n.z())) return new Node(n.x(), n.y() + 1, n.z());
 		for (int dy = 0; dy <= 4; dy++) {
 			if (standable(n.x(), n.y() - dy, n.z())) return new Node(n.x(), n.y() - dy, n.z());
 		}
@@ -164,7 +210,7 @@ public final class AStarPathfinder {
 
 	private double moveCost(Node a, Node b) {
 		double c = (a.x() != b.x() && a.z() != b.z()) ? 1.414 : 1.0;
-		if (b.y() > a.y()) c += 0.6;
+		if (requiresJump(grid, a, b)) c += JUMP_COST;
 		if (b.y() < a.y()) c += 0.2 * (a.y() - b.y());
 		if (grid.water(b.x(), b.y(), b.z())) c += 2.0;
 		c += grid.extraCost(b.x(), b.y(), b.z());
@@ -181,13 +227,16 @@ public final class AStarPathfinder {
 
 			if (standable(nx, n.y(), nz)) {
 				Node same = new Node(nx, n.y(), nz);
-				if (riseReachable(grid, n, same)) out.add(same);
+				// mismo nivel de nodo, pero el suelo puede ser más alto (p.ej. de 2 a 8 capas de nieve)
+				if (climbable(n, same)) out.add(same);
 				continue;
 			}
-			// subir 1 (salto): hace falta espacio sobre la cabeza en el origen y que la subida real quepa en un salto
-			if (!diagonal && grid.passable(n.x(), n.y() + 2, n.z()) && standable(nx, n.y() + 1, nz)) {
-				Node up = new Node(nx, n.y() + 1, nz);
-				if (riseReachable(grid, n, up)) out.add(up);
+			// subir: un bloque (saltando), unas capas de nieve / una losa (andando) o un bloque con nieve encima, cuyo
+			// nodo está dos niveles más arriba aunque la subida real sea sólo algo más de un bloque
+			int upperLevel = standableLevelAbove(grid, nx, n.y(), nz);
+			if (upperLevel != NO_LEVEL) {
+				Node up = new Node(nx, upperLevel, nz);
+				if (!diagonal && climbable(n, up)) out.add(up);
 				continue;
 			}
 			// caer
@@ -207,6 +256,18 @@ public final class AStarPathfinder {
 			out.add(new Node(n.x(), n.y() + 1, n.z()));
 		}
 		return out;
+	}
+
+	/**
+	 * ¿Se puede pasar de un nodo a otro vecino según la altura real del suelo? Hasta {@link #MAX_STEP_RISE} se sube
+	 * andando; hasta {@link #MAX_JUMP_RISE} saltando, para lo que hace falta espacio libre sobre la cabeza en el
+	 * origen; más alto es imposible (hay que buscar otra ruta).
+	 */
+	private boolean climbable(Node from, Node to) {
+		double rise = rise(grid, from, to);
+		if (rise > MAX_JUMP_RISE) return false;
+		if (rise <= MAX_STEP_RISE) return true;
+		return grid.passable(from.x(), from.y() + 2, from.z());
 	}
 
 	private boolean clear(int x, int y, int z) {

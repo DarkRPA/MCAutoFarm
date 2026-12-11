@@ -19,10 +19,23 @@ class PathfinderTest {
 		final Set<Long> solids = new HashSet<>();
 		final Set<Long> lava = new HashSet<>();
 		final Set<Long> slabs = new HashSet<>();
+		/** Altura de colisión de bloques parciales (capas de nieve). */
+		final java.util.Map<Long, Double> partialHeights = new java.util.HashMap<>();
 
 		@Override
 		public double collisionTop(int x, int y, int z) {
+			Double partial = partialHeights.get(k(x, y, z));
+			if (partial != null) return partial;
 			return slabs.contains(k(x, y, z)) ? 0.5 : 1.0;
+		}
+
+		/**
+		 * Capas de nieve en el bloque (como vanilla: colisión de (capas - 1) × 2/16; una sola capa no tiene colisión).
+		 */
+		void snow(int x, int y, int z, int layers) {
+			if (layers <= 1) return;
+			solids.add(k(x, y, z));
+			partialHeights.put(k(x, y, z), (layers - 1) * 0.125);
 		}
 		int size = 64;
 

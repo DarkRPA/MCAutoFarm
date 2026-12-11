@@ -6,7 +6,8 @@ import java.util.List;
 /**
  * Convierte el camino bloque a bloque del A* en tramos rectos lo más largos posible (prioriza líneas rectas aunque
  * el recorrido sea algo más largo). Un tramo es válido si se puede recorrer en línea recta sin chocar con paredes,
- * subiendo como mucho 1 bloque cada vez y bajando como mucho {@link #MAX_STEP_DOWN}. Lógica pura sobre
+ * subiendo como mucho un salto cada vez (medido con la altura real del suelo: nieve por capas, losas...) y bajando
+ * como mucho {@link #MAX_STEP_DOWN}. Lógica pura sobre
  * {@link BlockGrid} para poder testearla.
  */
 public final class PathSmoothing {
@@ -88,12 +89,24 @@ public final class PathSmoothing {
 	 */
 	public static int nextWaypointIndex(double x, double y, double z, List<Node> waypoints, int index, int window,
 										double reachedRadius) {
+		return nextWaypointIndex(null, x, y, z, waypoints, index, window, reachedRadius);
+	}
+
+	/**
+	 * Igual que {@link #nextWaypointIndex(double, double, double, List, int, int, double)} pero midiendo la altura de
+	 * cada punto de paso desde su suelo real (sobre 2 capas de nieve los pies quedan casi un bloque por debajo del
+	 * nivel del nodo).
+	 * @param grid Vista del mundo para la altura del suelo, o null para usar el nivel del nodo
+	 */
+	public static int nextWaypointIndex(BlockGrid grid, double x, double y, double z, List<Node> waypoints, int index,
+										int window, double reachedRadius) {
 		int last = Math.min(waypoints.size() - 1, index + window);
 		for (int i = last; i >= index; i--) {
 			Node target = waypoints.get(i);
 			double distance = Math.hypot(target.x() + 0.5 - x, target.z() + 0.5 - z);
+			double targetFloor = grid == null ? target.y() : AStarPathfinder.floorY(grid, target.x(), target.y(), target.z());
 			// en escaleras los puntos están muy juntos en horizontal: sólo cuentan los que están a nuestra altura
-			if (!atWaypointHeight(y, target)) continue;
+			if (!atWaypointHeight(y, targetFloor)) continue;
 			boolean reached = distance < reachedRadius;
 			boolean passed = i > 0 && distance < 4 && passedSegmentEnd(x, z, waypoints.get(i - 1), target);
 			if (reached || passed) return i + 1;
@@ -103,10 +116,12 @@ public final class PathSmoothing {
 
 	/**
 	 * ¿El jugador está a la altura del punto de paso? Un punto más alto sólo se alcanza al subir a él (pies como
-	 * mucho {@link #WAYPOINT_BELOW_TOLERANCE} por debajo); bajando se admite ir hasta 1,5 bloques por encima.
+	 * mucho {@link #WAYPOINT_BELOW_TOLERANCE} por debajo de su suelo); bajando se admite ir hasta 1,5 bloques por
+	 * encima.
+	 * @param targetFloor Altura del suelo del punto de paso
 	 */
-	private static boolean atWaypointHeight(double y, Node target) {
-		return y > target.y() - WAYPOINT_BELOW_TOLERANCE && y < target.y() + 1.5;
+	private static boolean atWaypointHeight(double y, double targetFloor) {
+		return y > targetFloor - WAYPOINT_BELOW_TOLERANCE && y < targetFloor + 1.5;
 	}
 
 	/** ¿La proyección del punto sobre el tramo (desde, hasta) está ya más allá de su final? */
@@ -143,10 +158,12 @@ public final class PathSmoothing {
 				int ground = groundNear(grid, bx, y, bz);
 				if (ground == NO_GROUND) return false;
 				double rise = AStarPathfinder.floorY(grid, bx, ground, bz) - AStarPathfinder.floorY(grid, columnX, y, columnZ);
-				if (rise > AStarPathfinder.MAX_JUMP_RISE) return false; // p.ej. de losa a bloque: 1,5
-				if (ground > y && !grid.passable(columnX, y + 2, columnZ)) return false; // sin espacio para saltar
-				// escalones seguidos (escalera empinada): se suben nodo a nodo, no en un tramo recto
-				if (ground > y) {
+				if (rise > AStarPathfinder.MAX_JUMP_RISE) return false; // p.ej. de losa a bloque (1,5) o bloque + 3 capas de nieve
+				// los escalones bajos (capas de nieve, losas) se suben andando; sólo los saltos cuentan como subida
+				boolean jump = rise > AStarPathfinder.MAX_STEP_RISE;
+				if (jump && !grid.passable(columnX, y + 2, columnZ)) return false; // sin espacio para saltar
+				// saltos seguidos (escalera empinada): se suben nodo a nodo, no en un tramo recto
+				if (jump) {
 					if (columnsSinceRise < MIN_COLUMNS_BETWEEN_RISES) return false;
 					columnsSinceRise = 0;
 				} else {
@@ -197,7 +214,8 @@ public final class PathSmoothing {
 	/** Altura de los pies en la columna, buscando cerca de {@code y}; {@link #NO_GROUND} si no hay suelo válido. */
 	private static int groundNear(BlockGrid grid, int x, int y, int z) {
 		if (AStarPathfinder.standable(grid, x, y, z)) return y;
-		if (AStarPathfinder.standable(grid, x, y + 1, z)) return y + 1;
+		int upperLevel = AStarPathfinder.standableLevelAbove(grid, x, y, z);
+		if (upperLevel != AStarPathfinder.NO_LEVEL) return upperLevel; // la subida real la valida quien llama
 		for (int down = 1; down <= MAX_STEP_DOWN; down++) {
 			if (grid.dangerous(x, y - down, z)) return NO_GROUND;
 			if (AStarPathfinder.standable(grid, x, y - down, z)) return y - down;

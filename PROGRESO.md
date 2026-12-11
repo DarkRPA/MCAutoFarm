@@ -142,6 +142,19 @@ Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
     al detectar la muerte) ya lo incluía. Ahora la referencia es el inventario del último golpe y la ventana dura
     6 s tras desaparecer. Nuevo `/saf olvidardrops <modelo>` para borrar datos mal medidos.
 
+19. **Nieve por capas** (vanilla: colisión de (capas − 1) × 2/16; 1 capa no tiene colisión):
+    - Con 2-4 capas (o una alfombra) los pies quedan por debajo de media altura y `floor(y + 0,5)` situaba al
+      jugador DENTRO del bloque de nieve: nodo inicial roto, puntos de paso nunca alcanzados y saltos mal decididos.
+      Ahora `AStarPathfinder.groundedNodeY` (bloque encima del que se pisa) en `PathExecutor.playerNode`/`groundFeetY`.
+    - Las subidas se deciden con la altura real del suelo (`AStarPathfinder.rise/requiresJump`), no con el nivel
+      del nodo: ≤ 0,6 andando (sin exigir espacio para saltar), ≤ 1,15 saltando (1 bloque + 2 capas = 1,125), más
+      es imposible → otra ruta. Mismo nivel de nodo puede exigir salto (de 2 a 8 capas = 0,75).
+    - Un bloque con nieve encima deja el nodo DOS niveles más arriba (`standableLevelAbove`); lo usan el A*, el
+      suavizado (`groundNear`) y el ejecutor (`stepUpAhead`, `wallTooHighAhead`).
+    - `PathSmoothing.lineWalkable`: sólo los saltos cuentan como subida (campos de nieve irregulares van en recto).
+    - `nextWaypointIndex(grid, …)` mide la altura del punto de paso desde su suelo real.
+    - Tests: `SnowPathfindingTest`.
+
 ## Pendiente
 - **Skills:** pedir un `/saf dump` tras una pelea para ver cómo muestra el servidor las recargas y ajustar.
 - **Cristal curativo:** se supone que se usa con clic derecho; confirmar en juego (desactivar con useHealingItems).
