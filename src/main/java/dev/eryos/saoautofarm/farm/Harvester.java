@@ -115,7 +115,7 @@ public final class Harvester {
 
 		double dist = target.distanceTo(mc.player.position());
 		if (dist > cfg.reach) {
-			path.goTo(target.pos, cfg.reach - 0.6);
+			path.goTo(target.pos, cfg.reach - 0.6, PathExecutor.ENTITY_MAX_LEVEL_DIFFERENCE);
 			path.tick(mc);
 			if (path.status() == PathExecutor.Status.FAILED) {
 				path.stop();

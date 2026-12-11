@@ -332,7 +332,7 @@ public final class CombatController {
 		if (dist > cfg.reach) {
 			// acercarse andando; el modo combate se activa ya cerca (con el arma en la mano)
 			if (dist < COMBAT_MODE_DISTANCE) prepareCombatMode(mc);
-			path.goTo(target.pos, cfg.reach - 0.6);
+			path.goTo(target.pos, cfg.reach - 0.6, PathExecutor.ENTITY_MAX_LEVEL_DIFFERENCE);
 			path.tick(mc); // el ejecutor orienta la cámara hacia el camino
 			if (path.status() == PathExecutor.Status.FAILED) {
 				path.stop();

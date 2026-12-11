@@ -29,6 +29,11 @@ import java.util.concurrent.Future;
 public final class PathExecutor {
 	public enum Status {IDLE, MOVING, ARRIVED, FAILED}
 
+	/** Niveles de diferencia con los que se llega a un lugar (spot, coordenadas cuya altura es aproximada). */
+	public static final int PLACE_MAX_LEVEL_DIFFERENCE = 3;
+	/** Niveles de diferencia con los que se llega a una entidad: hay que estar a su altura para alcanzarla. */
+	public static final int ENTITY_MAX_LEVEL_DIFFERENCE = 1;
+
 	/** Puntos de paso que faltan del camino parcial cuando se pide su continuación. */
 	private static final int CONTINUATION_MARGIN = 3;
 	/** Puntos de paso por delante que se consideran para ir directo desde la posición actual. */
@@ -71,6 +76,7 @@ public final class PathExecutor {
 	private Status status = Status.IDLE;
 	private Vec3 goal;
 	private double radius;
+	private int maxLevelDifference = PLACE_MAX_LEVEL_DIFFERENCE;
 	private Path path;
 	private int index;
 	private int stuckTicks, failures, ticksUntilRetry;
@@ -116,9 +122,25 @@ public final class PathExecutor {
 		this.input = input;
 	}
 
-	/** Fija el destino; si es (casi) el mismo que el actual no se recalcula el camino. */
+	/**
+	 * Fija el destino (un lugar: spot, coordenadas); se da por alcanzado a {@link #PLACE_MAX_LEVEL_DIFFERENCE}
+	 * niveles de altura. Si es (casi) el mismo que el actual no se recalcula el camino.
+	 */
 	public void goTo(Vec3 target, double radius) {
-		if (goal != null && status == Status.MOVING && goal.distanceTo(target) < 2.0 && Math.abs(this.radius - radius) < 0.5) return;
+		goTo(target, radius, PLACE_MAX_LEVEL_DIFFERENCE);
+	}
+
+	/**
+	 * Fija el destino indicando cuántos niveles de bloque por encima o por debajo cuenta como llegada. Para ir a
+	 * una entidad (mob, recurso) hay que usar {@link #ENTITY_MAX_LEVEL_DIFFERENCE}: con margen amplio, un mob en un
+	 * saliente 3 bloques más arriba se daba por alcanzado desde abajo y el combate volvía a pedir el mismo destino
+	 * cada tick sin moverse (pathdebug 11-12 12:57).
+	 * @param maxLevelDifference Diferencia máxima entre el nivel de los pies y el del destino
+	 */
+	public void goTo(Vec3 target, double radius, int maxLevelDifference) {
+		if (goal != null && status == Status.MOVING && goal.distanceTo(target) < 2.0 && Math.abs(this.radius - radius) < 0.5
+				&& this.maxLevelDifference == maxLevelDifference) return;
+		this.maxLevelDifference = maxLevelDifference;
 		cancelPending();
 		if (goal == null || goal.distanceTo(target) > 16) blockedPositions.clear();
 		this.goal = target;
@@ -593,9 +615,11 @@ public final class PathExecutor {
 		input.jump = stepUpAhead(grid, player, feetY) || (player.horizontalCollision && player.onGround() && !wallTooHighAhead(grid, player, feetY));
 	}
 
+	/** Llegada: dentro del radio en horizontal y a la altura (en niveles de bloque) admitida para este destino. */
 	private boolean hasArrived(LocalPlayer player) {
 		double dx = goal.x - player.getX(), dz = goal.z - player.getZ();
-		return Math.sqrt(dx * dx + dz * dz) <= radius && Math.abs(goal.y - player.getY()) < 3.5;
+		int levelDifference = Math.abs(playerNode(player).y() - Mth.floor(goal.y));
+		return Math.sqrt(dx * dx + dz * dz) <= radius && levelDifference <= maxLevelDifference;
 	}
 
 	// ------------------------------------------------------------------ cálculo asíncrono
@@ -724,7 +748,7 @@ public final class PathExecutor {
 		else currentSearch = monitor;
 		// margen: el jugador da por alcanzado un punto a cierta distancia de su centro
 		return new AsyncPathfinder.Request(grid(mc), cfg.pathMaxNodes, cfg.pathHeuristicWeight,
-				start, goalNode, Math.max(0.5, goalRadius - 0.7), target.x, target.z, monitor);
+				start, goalNode, Math.max(0.5, goalRadius - 0.7), target.x, target.z, maxLevelDifference, monitor);
 	}
 
 	private WorldGrid grid(Minecraft mc) {

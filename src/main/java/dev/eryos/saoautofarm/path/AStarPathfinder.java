@@ -22,6 +22,8 @@ public final class AStarPathfinder {
 	public static final double MAX_JUMP_RISE = 1.15;
 	/** Subida que se hace andando sin saltar (escalón automático de vanilla: 0,6). */
 	public static final double MAX_STEP_RISE = 0.6;
+	/** Diferencia de nivel con el destino que se da por llegada si no se indica otra. */
+	public static final int DEFAULT_GOAL_MAX_LEVEL_DIFFERENCE = 3;
 	/** Resultado de {@link #standableLevelAbove} cuando no hay nivel válido. */
 	public static final int NO_LEVEL = Integer.MIN_VALUE;
 	/** Coste extra de un movimiento que exige saltar. */
@@ -42,6 +44,8 @@ public final class AStarPathfinder {
 	private final double heuristicWeight;
 	/** Observador de la búsqueda en curso (para dibujarla en vivo), o null. */
 	private SearchMonitor monitor;
+	/** Diferencia de nivel máxima con el destino para darlo por alcanzado (la misma que usa el ejecutor). */
+	private int goalMaxLevelDifference = DEFAULT_GOAL_MAX_LEVEL_DIFFERENCE;
 
 	public AStarPathfinder(BlockGrid grid, int maxNodes) {
 		this(grid, maxNodes, 1.1);
@@ -167,6 +171,14 @@ public final class AStarPathfinder {
 		this.monitor = monitor;
 	}
 
+	/**
+	 * Cuántos niveles por encima o por debajo del destino cuentan como llegada.
+	 * @param levels Diferencia máxima de nivel (1 para entidades a las que hay que alcanzar)
+	 */
+	public void setGoalMaxLevelDifference(int levels) {
+		this.goalMaxLevelDifference = levels;
+	}
+
 	private Path search(Node start, Node goal, double goalRadius, double goalX, double goalZ) {
 		start = snapToGround(start);
 		Map<Long, Rec> recs = new HashMap<>();
@@ -196,7 +208,7 @@ public final class AStarPathfinder {
 				monitor.onExpanded(n);
 				if (expanded % MONITOR_PUBLISH_INTERVAL == 0) monitor.publishBestPartialPath(rebuild(best));
 			}
-			if (Math.hypot(n.x() + 0.5 - goalX, n.z() + 0.5 - goalZ) <= goalRadius && Math.abs(n.y() - goal.y()) <= 3) {
+			if (Math.hypot(n.x() + 0.5 - goalX, n.z() + 0.5 - goalZ) <= goalRadius && Math.abs(n.y() - goal.y()) <= goalMaxLevelDifference) {
 				return new Path(rebuild(cur), true);
 			}
 			if (!grid.loaded(n.x(), n.z())) continue;

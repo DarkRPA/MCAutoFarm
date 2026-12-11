@@ -116,4 +116,27 @@ class SnowPathfindingTest {
 		assertEquals(1, PathSmoothing.nextWaypointIndex(3.4, 1.125, 0.5, waypoints, 1, 3, 1.5), "midiendo por el nodo no se alcanzaba");
 		assertEquals(2, PathSmoothing.nextWaypointIndex(grid, 3.4, 1.125, 0.5, waypoints, 1, 3, 1.5));
 	}
+
+	@Test
+	void entityOnALedgeIsOnlyReachedAtItsHeight() {
+		// pathdebug 11-12 12:57: mob en un saliente a y=70,7 y el bot al pie a y=68. Con ±3 niveles el A* y el
+		// ejecutor daban el destino por alcanzado desde abajo y el combate lo volvía a pedir cada tick.
+		PathfinderTest.TestGrid grid = new PathfinderTest.TestGrid();
+		for (int z = -63; z <= 63; z++) {
+			for (int x = 3; x <= 20; x++) {
+				int height = Math.min(3, x - 2); // escalones de 1 bloque: x=3 → +1, x=4 → +2, x≥5 → +3
+				for (int y = 1; y <= height; y++) grid.wall(x, y, z);
+			}
+		}
+		Node goal = new Node(6, 4, 0); // mob sobre el saliente (+3)
+		AStarPathfinder lenient = new AStarPathfinder(grid, 20_000, 1.6);
+		Path fromBelow = lenient.find(new Node(0, 1, 0), goal, 4.0, 6.5, 0.5);
+		assertTrue(fromBelow.last().y() < 3, "con ±3 niveles basta quedarse abajo");
+
+		AStarPathfinder strict = new AStarPathfinder(grid, 20_000, 1.6);
+		strict.setGoalMaxLevelDifference(1);
+		Path toTheLedge = strict.find(new Node(0, 1, 0), goal, 4.0, 6.5, 0.5);
+		assertTrue(toTheLedge.complete());
+		assertTrue(toTheLedge.last().y() >= 3, "sube los escalones hasta la altura del mob");
+	}
 }

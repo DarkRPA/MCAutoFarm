@@ -20,10 +20,11 @@ public final class AsyncPathfinder {
 
 	/**
 	 * Petición de cálculo de un camino.
+	 * @param goalMaxLevelDifference Niveles de altura respecto al destino con los que se considera llegado
 	 * @param monitor Observador del progreso para dibujar la búsqueda en vivo, o null
 	 */
 	public record Request(BlockGrid grid, int maxNodes, double heuristicWeight, Node start, Node goal, double goalRadius,
-						  double goalX, double goalZ, SearchMonitor monitor) {
+						  double goalX, double goalZ, int goalMaxLevelDifference, SearchMonitor monitor) {
 	}
 
 	/**
@@ -49,6 +50,7 @@ public final class AsyncPathfinder {
 			try {
 				AStarPathfinder pathfinder = new AStarPathfinder(request.grid(), request.maxNodes(), request.heuristicWeight());
 				pathfinder.setMonitor(request.monitor());
+				pathfinder.setGoalMaxLevelDifference(request.goalMaxLevelDifference());
 				Path blockByBlock = pathfinder.find(request.start(), request.goal(), request.goalRadius(), request.goalX(), request.goalZ());
 				// tramos rectos largos en lugar de bloque a bloque
 				return new Path(PathSmoothing.simplify(request.grid(), blockByBlock.nodes()), blockByBlock.complete(),

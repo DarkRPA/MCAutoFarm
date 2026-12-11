@@ -220,6 +220,14 @@ Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
     - Sin verificar: si la carga vanilla afecta al daño en SAOWorld (si los golpes cada 6 ticks hicieran menos daño,
       habría que volver a `AttackTiming`). La stamina (0,4 por golpe) no se controla.
 
+24. **Bucle de "llegada" bajo un saliente** (pathdebug 11-12 12:57): mob (`lutin_givre`) a y=70,7 sobre un
+    saliente, bot al pie a y=68. `hasArrived` admitía 3,5 bloques de diferencia vertical y el A* ±3 niveles →
+    "destino"/"llegada" cada tick sin moverse, y el combate (distancia 3D 3,3 > alcance) volvía a pedirlo. No era
+    el salto. Ahora `PathExecutor.goTo(destino, radio, niveles)`: entidades (combate, recolección) con
+    `ENTITY_MAX_LEVEL_DIFFERENCE` = 1, lugares (spots, `/saf ir`) con 3; la llegada se mide por niveles de bloque
+    (`playerNode` vs `floor(goal.y)`) y el A* usa el mismo margen (`setGoalMaxLevelDifference`, vía `Request`).
+    Test: `SnowPathfindingTest.entityOnALedgeIsOnlyReachedAtItsHeight`.
+
 ## Pendiente
 - **Skills:** pedir un `/saf dump` tras una pelea: comprobar en "Respuestas del servidor" que aparecen líneas
   "tecla N lanzada (efecto <modelo>)" y que las recargas aprendidas tienen sentido. Si no aparecen efectos, buscar
