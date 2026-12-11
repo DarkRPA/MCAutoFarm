@@ -4,6 +4,7 @@ import dev.eryos.saoautofarm.catalog.CatalogEntry;
 import dev.eryos.saoautofarm.catalog.EntityCatalog;
 import dev.eryos.saoautofarm.catalog.EntityKind;
 import dev.eryos.saoautofarm.config.ModConfig;
+import dev.eryos.saoautofarm.debug.BetterHudSkillBar;
 import dev.eryos.saoautofarm.debug.ServerFeedbackLog;
 import dev.eryos.saoautofarm.detect.EntityScanner;
 import dev.eryos.saoautofarm.util.Items2;
@@ -55,6 +56,18 @@ public final class SkillCaster {
 	 * devuelve; si deja de hacerlo, el servidor ha salido del modo combate (las teclas sólo cambian de item).
 	 */
 	private int consecutiveUnansweredPresses;
+	private static final long NEVER = Long.MIN_VALUE / 4;
+	/** Plazo tras pulsar una tecla en el que no se repite: la capa de recarga del HUD tarda hasta ~14 ticks. */
+	private static final int HUD_CONFIRMATION_TICKS = 20;
+	/** Una tecla que pasa a recarga en el HUD se atribuye a su pulsación si ésta fue hace a lo sumo esto. */
+	private static final int HUD_CAST_ATTRIBUTION_TICKS = 40;
+	private long lastPressTick = NEVER;
+	private final long[] lastPressTickByKey = newNeverArray();
+	/** Pulsación que lanzó la skill de cada tecla (según el HUD), para medir su recarga. */
+	private final long[] hudCastTick = newNeverArray();
+	/** Última recarga medida en el HUD por tecla (0 = sin medir). */
+	private final int[] hudCooldownTicks = new int[SkillScheduler.KEY_COUNT];
+	private final BetterHudSkillBar.SlotState[] lastHudStates = newAbsentArray();
 
 	/**
 	 * @param weaponCooldown Recarga global del arma: no se pulsa ninguna skill mientras dura (el servidor la ignoraría)
@@ -77,17 +90,40 @@ public final class SkillCaster {
 		if (!cfg.useSkills || mc.getConnection() == null || !weaponCooldown.ready(tick)) return false;
 		forgetLearningIfWeaponChanged(mc);
 		int selected = mc.player.getInventory().getSelectedSlot();
-		int key = scheduler.chooseKey(tick, castableKeys(mc, selected));
+		BetterHudSkillBar.SlotState[] hud = BetterHudSkillBar.slotStates(BetterHudSkillBar.read(mc));
+		boolean hudVisible = BetterHudSkillBar.visible(hud);
+		boolean[] castable = castableKeys(mc, selected, hud, hudVisible);
+		// con el popup de BetterHud visible se sabe qué skills están listas; si no, se estiman con el planificador
+		int key = hudVisible ? chooseReadyKeyFromHud(tick, castable) : scheduler.chooseKey(tick, castable);
 		if (key == SkillScheduler.NO_KEY) return false;
-		pressSkillKey(mc, key, selected, tick);
+		pressSkillKey(mc, key, selected, tick, !hudVisible);
 		return true;
 	}
 
-	/** Teclas que se pueden pulsar: las configuradas, salvo la del arma, las bloqueadas y las que muestran recarga. */
-	private boolean[] castableKeys(Minecraft mc, int selected) {
+	/**
+	 * Tecla lista según el HUD: de las que se pueden pulsar, la que lleva más tiempo sin pulsarse. No se repite una
+	 * tecla hasta {@link #HUD_CONFIRMATION_TICKS} después de pulsarla: la capa de recarga tarda en aparecer.
+	 */
+	private int chooseReadyKeyFromHud(long tick, boolean[] castable) {
+		if (tick - lastPressTick < cfg.skillCastIntervalTicks) return SkillScheduler.NO_KEY;
+		int chosen = SkillScheduler.NO_KEY;
+		for (int key = 0; key < SkillScheduler.KEY_COUNT; key++) {
+			if (!castable[key] || tick - lastPressTickByKey[key] < HUD_CONFIRMATION_TICKS) continue;
+			if (chosen == SkillScheduler.NO_KEY || lastPressTickByKey[key] < lastPressTickByKey[chosen]) chosen = key;
+		}
+		return chosen;
+	}
+
+	/**
+	 * Teclas que se pueden pulsar: las configuradas, salvo la del arma, las bloqueadas y las que muestran recarga. Si
+	 * el popup de skills de BetterHud está visible, sólo las teclas que muestra (SAOWorld: 2-5 con la espada; pulsar
+	 * 6-9 no hacía nada y gastaba la mitad de los huecos).
+	 */
+	private boolean[] castableKeys(Minecraft mc, int selected, BetterHudSkillBar.SlotState[] hud, boolean hudVisible) {
 		boolean[] castable = new boolean[SkillScheduler.KEY_COUNT];
 		for (int slot : cfg.skillSlots) {
 			if (slot < 0 || slot >= SkillScheduler.KEY_COUNT || slot == selected) continue;
+			if (hudVisible && hud[slot] != BetterHudSkillBar.SlotState.READY) continue; // sin skill o en recarga
 			ItemStack stack = mc.player.getInventory().getItem(slot);
 			if (!stack.isEmpty() && mc.player.getCooldowns().isOnCooldown(stack)) continue; // recarga vanilla visible
 			String key = Items2.key(stack);
@@ -105,10 +141,15 @@ public final class SkillCaster {
 		scheduler.reset();
 	}
 
-	private void pressSkillKey(Minecraft mc, int key, int weaponSlot, long tick) {
+	/**
+	 * @param learnWithScheduler true si la tecla la ha elegido el planificador (sin HUD): hay que confirmar y aprender
+	 */
+	private void pressSkillKey(Minecraft mc, int key, int weaponSlot, long tick, boolean learnWithScheduler) {
 		effectBaselineEntityId = highestEntityId(mc);
 		mc.getConnection().send(new ServerboundSetCarriedItemPacket(key));
-		scheduler.onPressed(key, tick);
+		if (learnWithScheduler) scheduler.onPressed(key, tick);
+		lastPressTick = tick;
+		lastPressTickByKey[key] = tick;
 		weaponCooldown.onAction(WeaponCooldownGate.Action.SKILL, tick, Latency.roundTripTicks(mc));
 		weaponSlotToRestore = weaponSlot;
 		restoreCheckTick = tick + Latency.roundTripTicks(mc) + SERVER_PROCESSING_TICKS;
@@ -130,9 +171,34 @@ public final class SkillCaster {
 			restores++;
 			consecutiveUnansweredPresses++;
 		}
+		watchHudCooldowns(mc, tick);
 		if (!scheduler.hasPendingPress()) return;
 		detectSkillEffects(mc, tick);
 		scheduler.expirePendingPresses(tick, confirmationWindowTicks(mc));
+	}
+
+	/**
+	 * Sigue las capas de recarga del HUD: una tecla pulsada hace poco que pasa a recarga se ha lanzado; cuando la
+	 * recarga termina se registra cuánto ha durado.
+	 */
+	private void watchHudCooldowns(Minecraft mc, long tick) {
+		BetterHudSkillBar.SlotState[] hud = BetterHudSkillBar.slotStates(BetterHudSkillBar.read(mc));
+		if (!BetterHudSkillBar.visible(hud)) return; // fuera de modo combate el popup no está: no es un cambio
+		for (int key = 0; key < SkillScheduler.KEY_COUNT; key++) {
+			BetterHudSkillBar.SlotState previous = lastHudStates[key];
+			lastHudStates[key] = hud[key];
+			if (previous != BetterHudSkillBar.SlotState.COOLDOWN && hud[key] == BetterHudSkillBar.SlotState.COOLDOWN) {
+				if (tick - lastPressTickByKey[key] > HUD_CAST_ATTRIBUTION_TICKS) continue;
+				hudCastTick[key] = lastPressTickByKey[key];
+				confirmations++;
+				ServerFeedbackLog.add("skill", "tecla " + (key + 1) + " lanzada (recarga en el HUD)");
+			} else if (previous == BetterHudSkillBar.SlotState.COOLDOWN && hud[key] == BetterHudSkillBar.SlotState.READY
+					&& hudCastTick[key] != NEVER) {
+				hudCooldownTicks[key] = (int) (tick - hudCastTick[key]);
+				hudCastTick[key] = NEVER;
+				ServerFeedbackLog.add("skill", "tecla " + (key + 1) + " lista: recarga ≈ " + hudCooldownTicks[key] + " ticks");
+			}
+		}
 	}
 
 	/**
@@ -208,9 +274,32 @@ public final class SkillCaster {
 		return highest;
 	}
 
+	private static long[] newNeverArray() {
+		long[] values = new long[SkillScheduler.KEY_COUNT];
+		java.util.Arrays.fill(values, NEVER);
+		return values;
+	}
+
+	private static BetterHudSkillBar.SlotState[] newAbsentArray() {
+		BetterHudSkillBar.SlotState[] states = new BetterHudSkillBar.SlotState[SkillScheduler.KEY_COUNT];
+		java.util.Arrays.fill(states, BetterHudSkillBar.SlotState.ABSENT);
+		return states;
+	}
+
+	/** Recargas medidas en el HUD ("tecla=ticks"), para el dump. */
+	private String describeHudCooldowns() {
+		StringBuilder text = new StringBuilder();
+		for (int key = 0; key < SkillScheduler.KEY_COUNT; key++) {
+			if (hudCooldownTicks[key] <= 0) continue;
+			if (!text.isEmpty()) text.append(", ");
+			text.append(key + 1).append('=').append(hudCooldownTicks[key]).append('t');
+		}
+		return text.isEmpty() ? "sin medir" : text.toString();
+	}
+
 	/** Estado de las skills, para el dump. */
 	public String describe() {
 		return weaponCooldown.describe() + " skillsPulsadas=" + casts + " confirmadas=" + confirmations + " slotReenviado=" + restores
-				+ " teclas=[" + scheduler.describe() + "]";
+				+ " recargasHUD=[" + describeHudCooldowns() + "] teclas=[" + scheduler.describe() + "]";
 	}
 }

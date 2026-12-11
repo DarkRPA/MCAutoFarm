@@ -297,6 +297,14 @@ Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
     swordsman_recul_tranchant[⇧]`. Se registra cada cambio ("hudSkills" en el log) y sale en el dump. Pendiente:
     ver en un dump tras lanzar skills cómo se marca la recarga y usarlo en `SkillCaster` (confirmación/recargas).
 
+34. **Skills guiadas por el HUD de BetterHud** (dump 11-12 15:56; el usuario confirma: sólo hay skills en 2-5 + dash
+    ⇧). En recarga, sobre el icono de la skill se dibuja una capa con fuente `popup_skill_dash_image` (glifo =
+    fotograma de la animación); aparece 3-14 ticks tras lanzarla y desaparece al acabar (tecla 2: ~60 ticks).
+    `BetterHudSkillBar.slotStates` → ABSENT/READY/COOLDOWN por slot. `SkillCaster`: con el popup visible sólo se
+    pulsan teclas READY (`chooseReadyKeyFromHud`, sin repetir una tecla en 20 ticks), un paso a COOLDOWN tras
+    pulsarla confirma el lanzamiento y el paso a READY registra la recarga (`recargasHUD` en el dump). Sin popup
+    (fuera de modo combate u otro servidor) sigue `SkillScheduler`. El popup sólo aparece en modo combate.
+
 ## Pendiente
 - **Skills:** pedir un `/saf dump` tras una pelea: comprobar en "Respuestas del servidor" que aparecen líneas
   "tecla N lanzada (efecto <modelo>)" y que las recargas aprendidas tienen sentido. Si no aparecen efectos, buscar
