@@ -278,6 +278,13 @@ Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
     por defecto" rellena los controles sin guardar. `appliesOnRejoin` (marcados con *): las recargas de skills,
     que `SkillScheduler` lee al crearse en `onJoin`. `configVersion` no es editable.
 
+31. **Huida: persecución en lugar de "se acerca"** (`combat/PursuitDetector`, `PursuitDetectorTest`). Antes un mob
+    con agro "se acercaba" si la distancia bajaba > 0,03 b/t en una medida de 10 ticks: el movimiento del propio
+    jugador o un tramo de la ruta de patrulla bastaba y la huida/recuperación no terminaba. Ahora cada 10 ticks se
+    mide el desplazamiento DEL MOB y cuenta si apunta al jugador (fracción hacia él ≥ `pursuitMinAlignment` 0,8),
+    avanza ≥ `pursuitMinSpeed` 0,03 b/t hacia él y se repite `pursuitRequiredSamples` (3) medidas seguidas. Los
+    tres umbrales están en el menú de ajustes (Combate). `ThreatAssessor(MobKnowledge, ModConfig)`.
+
 ## Pendiente
 - **Skills:** pedir un `/saf dump` tras una pelea: comprobar en "Respuestas del servidor" que aparecen líneas
   "tecla N lanzada (efecto <modelo>)" y que las recargas aprendidas tienen sentido. Si no aparecen efectos, buscar

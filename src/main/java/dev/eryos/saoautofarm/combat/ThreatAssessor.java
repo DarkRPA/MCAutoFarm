@@ -1,6 +1,7 @@
 package dev.eryos.saoautofarm.combat;
 
 import dev.eryos.saoautofarm.catalog.EntityKind;
+import dev.eryos.saoautofarm.config.ModConfig;
 import dev.eryos.saoautofarm.detect.EntityScanner;
 import dev.eryos.saoautofarm.detect.TrackedEntity;
 import net.minecraft.client.Minecraft;
@@ -23,9 +24,7 @@ import java.util.Map;
 public final class ThreatAssessor {
 	/** Radio en el que un mob puede formar parte de la pelea. */
 	private static final double RELEVANT_RADIUS = 24;
-	/** Velocidad mínima de acercamiento (bloques/tick) para considerar que un mob viene hacia el jugador. */
-	private static final double APPROACH_MIN_RATE = 0.03;
-	/** Cada cuántos ticks se mide el acercamiento. */
+	/** Cada cuántos ticks se mide si un mob persigue al jugador ({@link PursuitDetector}). */
 	private static final int APPROACH_SAMPLE_TICKS = 10;
 	/** Si no se ha vuelto a medir en este tiempo, el dato de acercamiento ya no vale. */
 	private static final int APPROACH_STALE_TICKS = 40;
@@ -48,15 +47,24 @@ public final class ThreatAssessor {
 	private static final class Motion {
 		Vec3 lastPos;
 		long lastPosTick;
-		double sampledDistance = -1;
-		long sampledTick;
-		double approachRate;
-		long approachMeasuredTick;
+		final PursuitDetector pursuit = new PursuitDetector();
+		long lastPursuitSampleTick = -100000;
 		long lastHitTick = -100000;
 	}
 
-	public ThreatAssessor(MobKnowledge knowledge) {
+	private final ModConfig cfg;
+
+	/**
+	 * @param knowledge Perfiles aprendidos de los mobs
+	 * @param cfg Configuración (umbrales de persecución, leídos en cada medida para que los cambios se apliquen ya)
+	 */
+	public ThreatAssessor(MobKnowledge knowledge, ModConfig cfg) {
 		this.knowledge = knowledge;
+		this.cfg = cfg;
+	}
+
+	private PursuitDetector.Settings pursuitSettings() {
+		return new PursuitDetector.Settings(cfg.pursuitMinSpeed, cfg.pursuitMinAlignment, cfg.pursuitRequiredSamples);
 	}
 
 	public MobKnowledge knowledge() {
@@ -93,15 +101,9 @@ public final class ThreatAssessor {
 			motion.lastPos = mob.pos;
 			motion.lastPosTick = tick;
 		}
-		double distance = mob.distanceTo(me);
-		if (motion.sampledDistance < 0) {
-			motion.sampledDistance = distance;
-			motion.sampledTick = tick;
-		} else if (tick - motion.sampledTick >= APPROACH_SAMPLE_TICKS) {
-			motion.approachRate = (motion.sampledDistance - distance) / (tick - motion.sampledTick);
-			motion.approachMeasuredTick = tick;
-			motion.sampledDistance = distance;
-			motion.sampledTick = tick;
+		if (tick - motion.lastPursuitSampleTick >= APPROACH_SAMPLE_TICKS) {
+			motion.pursuit.sample(mob.pos.x, mob.pos.z, me.x, me.z, tick, pursuitSettings());
+			motion.lastPursuitSampleTick = tick;
 		}
 	}
 
@@ -151,10 +153,13 @@ public final class ThreatAssessor {
 
 	// ------------------------------------------------------------------ consultas
 
-	/** ¿El mob se está acercando al jugador (medido hace poco)? */
+	/**
+	 * ¿El mob persigue al jugador? Moverse hacia él un momento (p.ej. siguiendo su ruta de patrulla) no basta: tiene
+	 * que dirigirse hacia él en varias medidas seguidas ({@link PursuitDetector}).
+	 */
 	public boolean isApproaching(TrackedEntity mob, long tick) {
 		Motion motion = motions.get(mob);
-		return motion != null && tick - motion.approachMeasuredTick <= APPROACH_STALE_TICKS && motion.approachRate > APPROACH_MIN_RATE;
+		return motion != null && motion.pursuit.isPursuing(tick, APPROACH_STALE_TICKS, pursuitSettings());
 	}
 
 	/** ¿El mob nos ha golpeado al menos una vez (en los últimos {@link #AGGRO_MEMORY_TICKS})? Es decir, ¿tiene agro? */

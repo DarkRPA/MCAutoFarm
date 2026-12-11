@@ -75,7 +75,7 @@ public final class Bot implements PlanContext {
 		learner = new DropLearner(store.drops(), store::markDirty);
 		mobs = dev.eryos.saoautofarm.combat.MobKnowledge.load(configDir.resolve(server).resolve("mobs.json"));
 		priorities = dev.eryos.saoautofarm.farm.plan.SourcePriorities.load(configDir.resolve(server).resolve("priorities.json"));
-		combat = new CombatController(cfg, path, input, scanner, learner, new dev.eryos.saoautofarm.combat.ThreatAssessor(mobs));
+		combat = new CombatController(cfg, path, input, scanner, learner, new dev.eryos.saoautofarm.combat.ThreatAssessor(mobs, cfg));
 		harvester = new Harvester(cfg, path, input, combat, learner);
 		farm = new FarmController(cfg, scanner, path, combat, harvester);
 		lastZonesVersion = -1;

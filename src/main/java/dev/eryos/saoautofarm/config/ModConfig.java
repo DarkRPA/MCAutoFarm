@@ -84,6 +84,12 @@ public final class ModConfig {
 	@Setting(category = "Combate", label = "Radio de zona segura", description = "Ningún mob con agro a esta distancia se acerca al jugador (bloques).", min = 4, max = 128)
 	public double safeZoneRadius = 24;
 	/** Usar objetos de curación del hotbar al huir/recuperarse con poca vida. */
+	@Setting(category = "Combate", label = "Persecución: velocidad mínima", description = "Bloques/tick que un mob debe avanzar hacia el jugador para contar como persecución (huida).", min = 0.0, max = 1.0)
+	public double pursuitMinSpeed = 0.03;
+	@Setting(category = "Combate", label = "Persecución: precisión de rumbo", description = "Fracción de su movimiento que debe ir directa al jugador (0-1). Más alto = una patrulla que pasa cerca no cuenta.", min = 0.0, max = 1.0)
+	public double pursuitMinAlignment = 0.8;
+	@Setting(category = "Combate", label = "Persecución: medidas seguidas", description = "Medidas seguidas (cada 10 ticks) dirigiéndose al jugador para considerar que lo persigue.", min = 1.0, max = 20.0)
+	public int pursuitRequiredSamples = 3;
 	@Setting(category = "Combate", label = "Usar curación", description = "Usar objetos de curación del hotbar al huir o recuperarse con poca vida.")
 	public boolean useHealingItems = true;
 	/** Vida (fracción) por debajo de la que se usa un objeto de curación. */
