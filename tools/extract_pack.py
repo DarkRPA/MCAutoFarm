@@ -85,11 +85,11 @@ _NAMES_ES = None
 
 
 def names_es():
-    """Traducciones al español (tools/names_es.json)."""
+    """Traducciones al español (src/main/resources/assets/saoautofarm/names_es.json, compartidas con el mod)."""
     global _NAMES_ES
     if _NAMES_ES is None:
         import os
-        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "names_es.json")
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "main", "resources", "assets", "saoautofarm", "names_es.json")
         with open(path, encoding="utf-8") as f:
             _NAMES_ES = json.load(f)
     return _NAMES_ES

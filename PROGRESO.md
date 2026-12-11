@@ -12,7 +12,11 @@ ModelEngine), los muestra en JourneyMap como *spots* y automatiza farmeo, rutas,
 - En el sandbox del agente Loom no arranca (sockets Unix bloqueados): el agente compila con `javac` contra los jars
   de MC/Fabric copiados en el scratchpad y ejecuta los tests con el JUnit standalone; el usuario lanza Gradle.
 - `tools/extract_pack.py <resourcepack.zip>` regenera `src/main/resources/assets/saoautofarm/catalog.json`
-  (tipos de modelo, herramienta, iconos, drops estimados). Traducciones al español en `tools/names_es.json`.
+  (tipos de modelo, herramienta, iconos, drops estimados). Traducciones al español en
+  `src/main/resources/assets/saoautofarm/names_es.json` (compartidas con el mod; antes en `tools/`).
+- Compilación manual del agente: los jars están en la caché de Gradle del usuario (`~/.gradle/caches/modules-2` +
+  `~/.gradle/caches/fabric-loom/minecraftMaven/.../minecraft-merged-deobf-26.3.jar`); `javac` con todos ellos y
+  tests con el launcher de JUnit (`-Djava.io.tmpdir=$TMPDIR` porque /tmp es de sólo lectura en el sandbox).
 
 ## Mecánicas de SAOWorld confirmadas
 - Bones del modelo = `item_display` (`item_model = modelengine:<modelo>/<hueso>`) montados en un `area_effect_cloud`.
@@ -186,11 +190,26 @@ Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
       carga (crítico/barrido); con hitbox seleccionable se golpea en cuanto está bajo la mira (antes se exigía
       además ≤ 12º de error); skills con ≤ 20º.
 
+22. **Catálogo desde el paquete del servidor** (`catalog/PackCatalogBuilder`, `catalog/ServerPackCatalogUpdater`,
+    `mixin/DownloadedPackSourceMixin`): `DownloadedPackSource.loadRequestedPacks` (HEAD) da las rutas de los
+    paquetes del servidor ya descargados; en un hilo aparte se genera el catálogo (port de `extract_pack.py`,
+    ~300 ms, mismo resultado salvo desempates que en Python dependían del orden de un `set`), se guarda en
+    `config/saoautofarm/server_pack_catalog.json` con `sourcePacks` (nombres = sha1; si no cambian no se
+    regenera) y se recarga en el hilo del juego (`Bot.reloadCatalog` → `EntityCatalog.replaceContentsWith`,
+    redibuja el mapa, mensaje en el chat). Capas: catálogo incluido → del servidor → `catalog_overrides.json`.
+    - Descubierto: el servidor regenera el paquete en cada sesión y los nombres de las texturas están ofuscados y
+      cambian entre versiones (`p8.png` → `re.png`): los iconos del catálogo incluido quedaban obsoletos.
+    - Paquete del 10-12: 78 modelos nuevos (arañas, tarántulas, golem de estaño, mobs "nommé"...) y 28 recursos;
+      traducidos en `names_es.json` y `catalog.json` regenerado. Nombres de items: diccionario → `es_es` del
+      paquete (sólo trae `saoworld_flora`) → id; en el juego prevalece el nombre real visto en el inventario.
+    - Tests: `PackCatalogBuilderTest` (zip sintético).
+
 ## Pendiente
 - **Skills:** pedir un `/saf dump` tras una pelea: comprobar en "Respuestas del servidor" que aparecen líneas
   "tecla N lanzada (efecto <modelo>)" y que las recargas aprendidas tienen sentido. Si no aparecen efectos, buscar
   otra señal de lanzamiento (el HUD del servidor es BetterHud: barras de jefe con glifos).
 - **Cristal curativo:** se supone que se usa con clic derecho; confirmar en juego (desactivar con useHealingItems).
-- Probar en juego los cambios anteriores (talar robles con plan por recursos, rotación).
+- Probar en juego los cambios anteriores (talar robles con plan por recursos, rotación), la nieve,
+  `/saf verpath` y el mensaje "Catálogo actualizado" al entrar al servidor.
 - **Deuda técnica:** `AGENTS.md` prohíbe lambdas; el código nuevo ya no las usa, pero quedan ~120 en código
   anterior (sobre todo `ui/FarmScreen`, `drops/DropStats`, `ui/Commands`, `zones/ZoneStore`, `combat/CombatController`).

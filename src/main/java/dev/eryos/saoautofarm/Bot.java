@@ -31,7 +31,7 @@ public final class Bot implements PlanContext {
 
 	public final Path configDir = FabricLoader.getInstance().getConfigDir().resolve("saoautofarm");
 	public final ModConfig cfg = ModConfig.load(configDir.resolve("config.json"));
-	public final EntityCatalog catalog = EntityCatalog.load(configDir.resolve("catalog_overrides.json"));
+	public final EntityCatalog catalog = EntityCatalog.load(serverPackCatalogFile(), configDir.resolve("catalog_overrides.json"));
 	public final EntityScanner scanner = new EntityScanner(catalog);
 	public final InputController input = new InputController();
 	public final PathExecutor path = new PathExecutor(cfg, input);
@@ -231,6 +231,26 @@ public final class Bot implements PlanContext {
 
 	public long tick() {
 		return tick;
+	}
+
+	/** Catálogo generado del resource pack del servidor (config/saoautofarm/server_pack_catalog.json). */
+	public Path serverPackCatalogFile() {
+		return configDir.resolve("server_pack_catalog.json");
+	}
+
+	/**
+	 * Vuelve a cargar el catálogo (tras regenerarlo del paquete del servidor) y redibuja el mapa.
+	 * @return Modelos que no estaban en el catálogo anterior
+	 */
+	public int reloadCatalog() {
+		EntityCatalog fresh = EntityCatalog.load(serverPackCatalogFile(), configDir.resolve("catalog_overrides.json"));
+		int newModels = 0;
+		for (dev.eryos.saoautofarm.catalog.CatalogEntry entry : fresh.all()) {
+			if (catalog.get(entry.model()) == null) newModels++;
+		}
+		catalog.replaceContentsWith(fresh);
+		if (ready()) refreshMap();
+		return newModels;
 	}
 
 	public void refreshMap() {

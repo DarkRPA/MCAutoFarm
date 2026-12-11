@@ -73,6 +73,13 @@ Supervivencia: `preventiveRetreat` (estimar peleas y huir antes), `fightSafetyFa
 (0.5) y `healItemPrefixes` (cristales curativos del hotbar). Los perfiles aprendidos de cada mob se guardan en
 `config/saoautofarm/<servidor>/mobs.json` y se ven en `/saf dump`.
 
+Al entrar al servidor, cuando el juego carga su resource pack, el mod regenera el catálogo (modelos y su tipo,
+iconos, drops estimados y nombres en español) en segundo plano y lo guarda en
+`config/saoautofarm/server_pack_catalog.json`; un mensaje en el chat indica los modelos nuevos. Así el mod sigue al
+día aunque el servidor añada mobs o items (el servidor además cambia los nombres de las texturas en cada versión del
+paquete). Los nombres en español salen de `assets/saoautofarm/names_es.json`, de las traducciones `es_es` del propio
+paquete o, si no hay, del id; en cuanto un item aparece en el inventario se usa su nombre real del servidor.
+
 `config/saoautofarm/catalog_overrides.json` permite corregir el catálogo de modelos (mismo formato que
 `src/main/resources/assets/saoautofarm/catalog.json`), por ejemplo para marcar un modelo como recurso:
 ```json
@@ -80,8 +87,10 @@ Supervivencia: `preventiveRetreat` (estimar peleas y huir antes), `fightSafetyFa
 ```
 
 ## Desarrollo
-- `tools/extract_pack.py <pack.zip>` regenera `catalog.json` desde el resource pack del servidor
-  (el zip tiene cabeceras corruptas a propósito; el script lee desde el directorio central).
+- `tools/extract_pack.py <pack.zip>` regenera el `catalog.json` incluido en el mod (respaldo hasta que se carga el
+  paquete del servidor; el mod hace lo mismo en el juego con `catalog/PackCatalogBuilder`). El zip tiene cabeceras
+  locales corruptas a propósito; el script lee desde el directorio central (`java.util.zip.ZipFile` lo lee bien).
+  Los paquetes descargados están en `.minecraft/downloads/<uuid>/<sha1>`.
 - `./gradlew build` compila y pasa los tests; `./gradlew runClient` abre un cliente de pruebas con JourneyMap.
 - Lógica pura con tests (sin Minecraft): `path/AStarPathfinder`, `zones/ZoneBuilder`,
   `drops/DropStats`, `farm/plan/*`.

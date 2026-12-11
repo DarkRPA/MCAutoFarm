@@ -32,6 +32,7 @@
   "saoworld:ressources/bois_mangrove": "Madera de manglar",
   "saoworld:ressources/bois_mielaurier": "Madera de mielaurel",
   "saoworld:ressources/bois_mort": "Madera muerta",
+  "saoworld:ressources/bois_noyer": "Madera de nogal",
   "saoworld:ressources/bois_palmier": "Madera de palmera",
   "saoworld:ressources/bois_pourri": "Madera podrida",
   "saoworld:ressources/bois_racine_epaisse": "Madera de raíz gruesa",
@@ -53,6 +54,7 @@
   "saoworld:ressources/carapace_scorpion": "Caparazón de escorpión",
   "saoworld:ressources/cargaison": "Cargamento",
   "saoworld:ressources/carpe": "Carpa",
+  "saoworld:ressources/carpe_spores": "Carpa de esporas",
   "saoworld:ressources/catalyseur": "Catalizador",
   "saoworld:ressources/chaine_acier": "Cadena de acero",
   "saoworld:ressources/chaine_argent": "Cadena de plata",
@@ -66,17 +68,20 @@
   "saoworld:ressources/cle_donjon_marais_profond": "Llave de la mazmorra del pantano profundo",
   "saoworld:ressources/cle_donjon_repaire_kobolds": "Llave de la mazmorra de la guarida kobold",
   "saoworld:ressources/cle_donjon_slime": "Llave de la mazmorra slime",
+  "saoworld:ressources/cle_universelle": "Llave universal",
   "saoworld:ressources/coeur_necrotique": "Corazón necrótico",
   "saoworld:ressources/coeur_rootlord": "Corazón de Rootlord",
   "saoworld:ressources/corne_minotaure": "Cuerno de minotauro",
   "saoworld:ressources/corne_mouton": "Cuerno de oveja",
   "saoworld:ressources/corne_scarabee": "Cuerno de escarabajo",
   "saoworld:ressources/corne_taureau": "Cuerno de toro",
+  "saoworld:ressources/couronne_roi_scorpion": "Corona del rey escorpión",
   "saoworld:ressources/cristal_soin": "Cristal curativo",
   "saoworld:ressources/cristal_soin_mineur": "Cristal curativo menor",
   "saoworld:ressources/cristal_teleportation": "Cristal de teletransporte",
   "saoworld:ressources/cristal_ver": "Cristal de gusano",
   "saoworld:ressources/croc_loup": "Colmillo de lobo",
+  "saoworld:ressources/croc_tarentule": "Colmillo de tarántula",
   "saoworld:ressources/croc_ver": "Colmillo de gusano",
   "saoworld:ressources/crochet_voleur": "Garfio de ladrón",
   "saoworld:ressources/crystal_soin": "Cristal curativo",
@@ -96,6 +101,7 @@
   "saoworld:ressources/dent_kobold": "Diente de kobold",
   "saoworld:ressources/dent_sanglier": "Diente de jabalí",
   "saoworld:ressources/dent_vorace": "Diente voraz",
+  "saoworld:ressources/dorade_sables": "Dorada de las arenas",
   "saoworld:ressources/eau": "Agua",
   "saoworld:ressources/ecaille_crocodile": "Escama de cocodrilo",
   "saoworld:ressources/echantillon_slime": "Muestra de slime",
@@ -126,6 +132,9 @@
   "saoworld:ressources/fourrure_lapin": "Piel de conejo",
   "saoworld:ressources/fourrure_loup": "Piel de lobo",
   "saoworld:ressources/fourrure_sanglier": "Piel de jabalí",
+  "saoworld:ressources/fragment_technique_1": "Fragmento de técnica I",
+  "saoworld:ressources/fragment_technique_2": "Fragmento de técnica II",
+  "saoworld:ressources/fragment_technique_3": "Fragmento de técnica III",
   "saoworld:ressources/fragment_visqueux": "Fragmento viscoso",
   "saoworld:ressources/gelee_osseuse": "Gelatina ósea",
   "saoworld:ressources/gelee_royale": "Jalea real",
@@ -144,7 +153,9 @@
   "saoworld:ressources/graisse_royale": "Grasa real",
   "saoworld:ressources/griffe_loup": "Garra de lobo",
   "saoworld:ressources/hampe": "Asta",
+  "saoworld:ressources/herbe_fraiche": "Hierba fresca",
   "saoworld:ressources/jaret_cerf": "Jarrete de ciervo",
+  "saoworld:ressources/jeune_cactus": "Cactus joven",
   "saoworld:ressources/joaillerie": "Joyería",
   "saoworld:ressources/joint_metal": "Junta metálica",
   "saoworld:ressources/laine_mouton": "Lana de oveja",
@@ -167,6 +178,7 @@
   "saoworld:ressources/message": "Mensaje",
   "saoworld:ressources/miel_royal": "Miel real",
   "saoworld:ressources/miel_sauvage": "Miel silvestre",
+  "saoworld:ressources/mielaurier_cristallise": "Mielaurel cristalizado",
   "saoworld:ressources/minerai_fer": "Mineral de hierro",
   "saoworld:ressources/monture_acier": "Montura de acero",
   "saoworld:ressources/monture_argent": "Montura de plata",
@@ -174,20 +186,26 @@
   "saoworld:ressources/monture_cuivre": "Montura de cobre",
   "saoworld:ressources/monture_fer": "Montura de hierro",
   "saoworld:ressources/mucus_primordial": "Mucosidad primordial",
+  "saoworld:ressources/mue_araignee": "Muda de araña",
   "saoworld:ressources/muqueuse_grenouille": "Mucosa de rana",
   "saoworld:ressources/nectar_corrosif": "Néctar corrosivo",
   "saoworld:ressources/noisette_enchantee": "Avellana encantada",
   "saoworld:ressources/noix_enchantee": "Nuez encantada",
   "saoworld:ressources/noyau_slime": "Núcleo de slime",
   "saoworld:ressources/noyau_slime_osseux": "Núcleo de slime óseo",
+  "saoworld:ressources/oeil_roi_scorpion": "Ojo del rey escorpión",
   "saoworld:ressources/oeuf_crocodile": "Huevo de cocodrilo",
+  "saoworld:ressources/oeuf_tarentule": "Huevo de tarántula",
   "saoworld:ressources/or": "Oro",
   "saoworld:ressources/oreille_gobelin": "Oreja de goblin",
   "saoworld:ressources/orge": "Cebada",
   "saoworld:ressources/ortie": "Ortiga",
+  "saoworld:ressources/oseille": "Acedera",
   "saoworld:ressources/pain": "Pan",
+  "saoworld:ressources/palier_pass_noel": "Nivel del pase navideño",
   "saoworld:ressources/parchemin": "Pergamino",
   "saoworld:ressources/pate": "Masa",
+  "saoworld:ressources/patte_araignee": "Pata de araña",
   "saoworld:ressources/patte_fourmi": "Pata de hormiga",
   "saoworld:ressources/patte_lapin": "Pata de conejo",
   "saoworld:ressources/pave_rumsteck_pimente": "Filete de cadera picante",
@@ -197,6 +215,7 @@
   "saoworld:ressources/peau_kobold": "Piel de kobold",
   "saoworld:ressources/peau_verdatre_gobelin": "Piel verdosa de goblin",
   "saoworld:ressources/peche": "Melocotón",
+  "saoworld:ressources/perche_moussue": "Perca musgosa",
   "saoworld:ressources/perle_gelatineuse": "Perla gelatinosa",
   "saoworld:ressources/petales": "Pétalos",
   "saoworld:ressources/piece_kobold": "Moneda kobold",
@@ -214,9 +233,13 @@
   "saoworld:ressources/plateau_poissons": "Bandeja de pescado",
   "saoworld:ressources/platine": "Platino",
   "saoworld:ressources/poche_venin_scorpion": "Bolsa de veneno de escorpión",
+  "saoworld:ressources/poil_araignee": "Pelo de araña",
+  "saoworld:ressources/poil_tarentule": "Pelo de tarántula",
   "saoworld:ressources/pointe_fleche": "Punta de flecha",
   "saoworld:ressources/poisson_cavernes": "Pez de las cavernas",
+  "saoworld:ressources/poisson_chat_savane": "Bagre de la sabana",
   "saoworld:ressources/poisson_grille": "Pescado a la parrilla",
+  "saoworld:ressources/poisson_lanterne_aveugle": "Pez linterna ciego",
   "saoworld:ressources/poisson_marais": "Pez del pantano",
   "saoworld:ressources/pomme_de_pin": "Piña",
   "saoworld:ressources/potion_energie": "Poción de energía",
@@ -229,7 +252,9 @@
   "saoworld:ressources/poussiere_or_scarabee": "Polvo de oro de escarabajo",
   "saoworld:ressources/poussiere_os": "Polvo de hueso",
   "saoworld:ressources/queue_ecureuil": "Cola de ardilla",
+  "saoworld:ressources/queue_lezard_ecorce": "Cola de lagarto corteza",
   "saoworld:ressources/racine": "Raíz",
+  "saoworld:ressources/racines_manioc": "Raíces de mandioca",
   "saoworld:ressources/resine": "Resina",
   "saoworld:ressources/rubis": "Rubí",
   "saoworld:ressources/rumsteak_cerf": "Filete de cadera de ciervo",
@@ -238,6 +263,7 @@
   "saoworld:ressources/sac_gouchi": "Bolsa Gouchi",
   "saoworld:ressources/sac_venin": "Saco de veneno",
   "saoworld:ressources/sandwitch_cerf": "Sándwich de ciervo",
+  "saoworld:ressources/sang_roi_scorpion": "Sangre del rey escorpión",
   "saoworld:ressources/saumon": "Salmón",
   "saoworld:ressources/seau_eau": "Cubo de agua",
   "saoworld:ressources/seau_vide": "Cubo vacío",
@@ -245,6 +271,8 @@
   "saoworld:ressources/seve": "Savia",
   "saoworld:ressources/seve_acide": "Savia ácida",
   "saoworld:ressources/seve_ancestrale": "Savia ancestral",
+  "saoworld:ressources/soie_araignee": "Seda de araña",
+  "saoworld:ressources/soie_tarentule": "Seda de tarántula",
   "saoworld:ressources/soupe_algues": "Sopa de algas",
   "saoworld:ressources/spore": "Espora",
   "saoworld:ressources/steak_cerf": "Filete de ciervo",
@@ -287,267 +315,295 @@
   "noel:ressources/eclat_givre_pur": "noel:textures/1z.png",
   "noel:ressources/lanterne_egares": "noel:textures/20.png",
   "noel:ressources/viande_renne": "noel:textures/21.png",
-  "saoworld:ressources/aiguillon_scorpion": "saoworld:textures/p8.png",
-  "saoworld:ressources/aile_guepe": "saoworld:textures/p9.png",
-  "saoworld:ressources/algues": "saoworld:textures/pa.png",
-  "saoworld:ressources/alliance": "saoworld:textures/pb.png",
-  "saoworld:ressources/amulette": "saoworld:textures/pc.png",
-  "saoworld:ressources/anguille": "saoworld:textures/pd.png",
-  "saoworld:ressources/anneau": "saoworld:textures/pe.png",
-  "saoworld:ressources/anneau_nasal_minotaure": "saoworld:textures/pf.png",
-  "saoworld:ressources/antidote": "saoworld:textures/pg.png",
-  "saoworld:ressources/argent": "saoworld:textures/ph.png",
-  "saoworld:ressources/aromates": "saoworld:textures/pi.png",
-  "saoworld:ressources/baie_toxique": "saoworld:textures/pj.png",
-  "saoworld:ressources/bandelette": "saoworld:textures/pk.png",
-  "saoworld:ressources/bar_commun": "saoworld:textures/pl.png",
-  "saoworld:ressources/bave_chef_gobelin": "saoworld:textures/pm.png",
-  "saoworld:ressources/bave_slime": "saoworld:textures/pn.png",
-  "saoworld:ressources/belladone": "saoworld:textures/po.png",
-  "saoworld:ressources/bois_acajou": "saoworld:textures/pp.png",
-  "saoworld:ressources/bois_bouleau": "saoworld:textures/pq.png",
-  "saoworld:ressources/bois_cerf": "saoworld:textures/pr.png",
-  "saoworld:ressources/bois_chene": "saoworld:textures/ps.png",
-  "saoworld:ressources/bois_mangrove": "saoworld:textures/pt.png",
-  "saoworld:ressources/bois_mielaurier": "saoworld:textures/pu.png",
-  "saoworld:ressources/bois_mort": "saoworld:textures/pv.png",
-  "saoworld:ressources/bois_palmier": "saoworld:textures/pw.png",
-  "saoworld:ressources/bois_pourri": "saoworld:textures/px.png",
-  "saoworld:ressources/bois_racine_epaisse": "saoworld:textures/py.png",
-  "saoworld:ressources/bois_sapin": "saoworld:textures/pz.png",
-  "saoworld:ressources/botte_peche": "saoworld:textures/q0.png",
-  "saoworld:ressources/bouillon": "saoworld:textures/q1.png",
-  "saoworld:ressources/boule_slime": "saoworld:textures/q2.png",
-  "saoworld:ressources/boule_slime_osseux": "saoworld:textures/q3.png",
-  "saoworld:ressources/bourse": "saoworld:textures/q4.png",
-  "saoworld:ressources/bourse_gray": "saoworld:textures/q5.png",
-  "saoworld:ressources/brindille": "saoworld:textures/q6.png",
-  "saoworld:ressources/brochet": "saoworld:textures/q7.png",
-  "saoworld:ressources/brochette_poulpe": "saoworld:textures/q8.png",
-  "saoworld:ressources/buche_bois_mort": "saoworld:textures/q9.png",
-  "saoworld:ressources/buche_bouleau": "saoworld:textures/qa.png",
-  "saoworld:ressources/buche_chene": "saoworld:textures/qb.png",
-  "saoworld:ressources/buche_sapin": "saoworld:textures/qc.png",
-  "saoworld:ressources/cape_bandit": "saoworld:textures/qd.png",
-  "saoworld:ressources/carapace_scorpion": "saoworld:textures/qe.png",
-  "saoworld:ressources/cargaison": "saoworld:textures/qf.png",
-  "saoworld:ressources/carpe": "saoworld:textures/qg.png",
-  "saoworld:ressources/catalyseur": "saoworld:textures/qh.png",
-  "saoworld:ressources/chaine_acier": "saoworld:textures/qi.png",
-  "saoworld:ressources/chaine_argent": "saoworld:textures/qj.png",
-  "saoworld:ressources/chaine_cuivre": "saoworld:textures/qk.png",
-  "saoworld:ressources/chaine_fer": "saoworld:textures/ql.png",
-  "saoworld:ressources/chaine_vegetale": "saoworld:textures/qm.png",
-  "saoworld:ressources/champignon": "saoworld:textures/qn.png",
-  "saoworld:ressources/champignon_seche": "saoworld:textures/qo.png",
-  "saoworld:ressources/charbon": "saoworld:textures/qp.png",
-  "saoworld:ressources/cle_argentee": "saoworld:textures/qq.png",
-  "saoworld:ressources/cle_donjon_marais_profond": "saoworld:textures/qr.png",
-  "saoworld:ressources/cle_donjon_repaire_kobolds": "saoworld:textures/qs.png",
-  "saoworld:ressources/cle_donjon_slime": "saoworld:textures/qt.png",
-  "saoworld:ressources/coeur_necrotique": "saoworld:textures/qu.png",
-  "saoworld:ressources/coeur_rootlord": "saoworld:textures/qv.png",
-  "saoworld:ressources/corne_minotaure": "saoworld:textures/qw.png",
-  "saoworld:ressources/corne_mouton": "saoworld:textures/qx.png",
-  "saoworld:ressources/corne_scarabee": "saoworld:textures/qy.png",
-  "saoworld:ressources/corne_taureau": "saoworld:textures/qz.png",
-  "saoworld:ressources/cristal_soin": "saoworld:textures/r0.png",
-  "saoworld:ressources/cristal_soin_mineur": "saoworld:textures/r1.png",
-  "saoworld:ressources/cristal_teleportation": "saoworld:textures/r2.png",
-  "saoworld:ressources/cristal_ver": "saoworld:textures/r3.png",
-  "saoworld:ressources/croc_loup": "saoworld:textures/r4.png",
-  "saoworld:ressources/croc_ver": "saoworld:textures/r5.png",
-  "saoworld:ressources/crochet_voleur": "saoworld:textures/r6.png",
-  "saoworld:ressources/crystal_soin": "saoworld:textures/r7.png",
-  "saoworld:ressources/cuir_minotaure": "saoworld:textures/r8.png",
-  "saoworld:ressources/cuir_renforce": "saoworld:textures/r9.png",
-  "saoworld:ressources/cuir_taureau": "saoworld:textures/ra.png",
-  "saoworld:ressources/cuir_traite": "saoworld:textures/rb.png",
-  "saoworld:ressources/cuisse": "saoworld:textures/rc.png",
-  "saoworld:ressources/cuisse_grenouille": "saoworld:textures/rd.png",
-  "saoworld:ressources/cuisse_grenouille_luisante": "saoworld:textures/re.png",
-  "saoworld:ressources/cuivre": "saoworld:textures/rf.png",
-  "saoworld:ressources/dague_kobold": "saoworld:textures/rg.png",
-  "saoworld:ressources/dague_rouillee": "saoworld:textures/rh.png",
-  "saoworld:ressources/dard_guepe": "saoworld:textures/ri.png",
-  "saoworld:ressources/defense_sanglier": "saoworld:textures/rj.png",
-  "saoworld:ressources/dent_chef_gobelin": "saoworld:textures/rk.png",
-  "saoworld:ressources/dent_kobold": "saoworld:textures/rl.png",
-  "saoworld:ressources/dent_sanglier": "saoworld:textures/rm.png",
-  "saoworld:ressources/dent_vorace": "saoworld:textures/rn.png",
-  "saoworld:ressources/eau": "saoworld:textures/ro.png",
-  "saoworld:ressources/ecaille_crocodile": "saoworld:textures/rp.png",
-  "saoworld:ressources/echantillon_slime": "saoworld:textures/rq.png",
-  "saoworld:ressources/ecorce": "saoworld:textures/rr.png",
-  "saoworld:ressources/ecorce_noire": "saoworld:textures/rs.png",
-  "saoworld:ressources/ecorce_tropicale": "saoworld:textures/rt.png",
-  "saoworld:ressources/elixir_rage": "saoworld:textures/ru.png",
-  "saoworld:ressources/elixir_respiration_eau": "saoworld:textures/rv.png",
-  "saoworld:ressources/elixir_robustesse_majeur": "saoworld:textures/rw.png",
-  "saoworld:ressources/elixir_robustesse_mineur": "saoworld:textures/rx.png",
-  "saoworld:ressources/elytre_scarabee": "saoworld:textures/ry.png",
-  "saoworld:ressources/emeraude": "saoworld:textures/rz.png",
-  "saoworld:ressources/emeraude_brut": "saoworld:textures/s0.png",
-  "saoworld:ressources/emeraude_poli": "saoworld:textures/s1.png",
-  "saoworld:ressources/epices_douces": "saoworld:textures/s2.png",
-  "saoworld:ressources/epices_fortes": "saoworld:textures/s3.png",
-  "saoworld:ressources/essence_magique": "saoworld:textures/s4.png",
-  "saoworld:ressources/etain": "saoworld:textures/s5.png",
-  "saoworld:ressources/extrait_belladone": "saoworld:textures/s6.png",
-  "saoworld:ressources/farine": "saoworld:textures/s7.png",
-  "saoworld:ressources/farine_orge": "saoworld:textures/s8.png",
-  "saoworld:ressources/fer": "saoworld:textures/s9.png",
-  "saoworld:ressources/feuille": "saoworld:textures/sa.png",
-  "saoworld:ressources/feuille_carnivore": "saoworld:textures/sb.png",
-  "saoworld:ressources/feuille_lapin": "saoworld:textures/sc.png",
-  "saoworld:ressources/fil": "saoworld:textures/sd.png",
-  "saoworld:ressources/fleur_bleue": "saoworld:textures/se.png",
-  "saoworld:ressources/fourrure_lapin": "saoworld:textures/sf.png",
-  "saoworld:ressources/fourrure_loup": "saoworld:textures/sg.png",
-  "saoworld:ressources/fourrure_sanglier": "saoworld:textures/sh.png",
-  "saoworld:ressources/fragment_visqueux": "saoworld:textures/si.png",
-  "saoworld:ressources/gelee_osseuse": "saoworld:textures/sj.png",
-  "saoworld:ressources/gelee_royale": "saoworld:textures/sk.png",
-  "saoworld:ressources/gelee_slime": "saoworld:textures/sl.png",
-  "saoworld:ressources/gelee_verdatre": "saoworld:textures/sm.png",
-  "saoworld:ressources/gemme_puissance_1": "saoworld:textures/sn.png",
-  "saoworld:ressources/gemme_puissance_universelle": "saoworld:textures/so.png",
-  "saoworld:ressources/gemme_securite_1": "saoworld:textures/sp.png",
-  "saoworld:ressources/gemme_securite_universelle": "saoworld:textures/sq.png",
-  "saoworld:ressources/gigot_mouton": "saoworld:textures/sr.png",
-  "saoworld:ressources/gland": "saoworld:textures/ss.png",
-  "saoworld:ressources/glande_acide_fourmi": "saoworld:textures/st.png",
-  "saoworld:ressources/graine_forestiere": "saoworld:textures/su.png",
-  "saoworld:ressources/graine_nepenthes": "saoworld:textures/sv.png",
-  "saoworld:ressources/graisse_animale": "saoworld:textures/sw.png",
-  "saoworld:ressources/graisse_royale": "saoworld:textures/sx.png",
-  "saoworld:ressources/griffe_loup": "saoworld:textures/sy.png",
-  "saoworld:ressources/hampe": "saoworld:textures/sz.png",
-  "saoworld:ressources/jaret_cerf": "saoworld:textures/t0.png",
-  "saoworld:ressources/joaillerie": "saoworld:textures/t1.png",
-  "saoworld:ressources/joint_metal": "saoworld:textures/t2.png",
-  "saoworld:ressources/laine_mouton": "saoworld:textures/t3.png",
-  "saoworld:ressources/lambeau_etendard_gobelin": "saoworld:textures/t4.png",
-  "saoworld:ressources/lame_acier": "saoworld:textures/t5.png",
-  "saoworld:ressources/lame_ebrechee_gobelin": "saoworld:textures/t6.png",
-  "saoworld:ressources/lame_fer": "saoworld:textures/t7.png",
-  "saoworld:ressources/lingot_acier": "saoworld:textures/t8.png",
-  "saoworld:ressources/lingot_argent": "saoworld:textures/t9.png",
-  "saoworld:ressources/lingot_cuivre": "saoworld:textures/ta.png",
-  "saoworld:ressources/lingot_fer": "saoworld:textures/tb.png",
-  "saoworld:ressources/livre": "saoworld:textures/tc.png",
-  "saoworld:ressources/livre_fleur": "saoworld:textures/td.png",
-  "saoworld:ressources/manche_outil": "saoworld:textures/te.png",
-  "saoworld:ressources/manche_renforce": "saoworld:textures/tf.png",
-  "saoworld:ressources/mandibule_fourmi": "saoworld:textures/tg.png",
-  "saoworld:ressources/marinade": "saoworld:textures/th.png",
-  "saoworld:ressources/marinde": "saoworld:textures/ti.png",
-  "saoworld:ressources/medave": "saoworld:textures/tj.png",
-  "saoworld:ressources/message": "saoworld:textures/tk.png",
-  "saoworld:ressources/miel_royal": "saoworld:textures/tl.png",
-  "saoworld:ressources/miel_sauvage": "saoworld:textures/tm.png",
-  "saoworld:ressources/minerai_fer": "saoworld:textures/tn.png",
-  "saoworld:ressources/monture_acier": "saoworld:textures/to.png",
-  "saoworld:ressources/monture_argent": "saoworld:textures/tp.png",
-  "saoworld:ressources/monture_bois": "saoworld:textures/tq.png",
-  "saoworld:ressources/monture_cuivre": "saoworld:textures/tr.png",
-  "saoworld:ressources/monture_fer": "saoworld:textures/ts.png",
-  "saoworld:ressources/mucus_primordial": "saoworld:textures/tt.png",
-  "saoworld:ressources/muqueuse_grenouille": "saoworld:textures/tu.png",
-  "saoworld:ressources/nectar_corrosif": "saoworld:textures/tv.png",
-  "saoworld:ressources/noisette_enchantee": "saoworld:textures/tw.png",
-  "saoworld:ressources/noix_enchantee": "saoworld:textures/tx.png",
-  "saoworld:ressources/noyau_slime": "saoworld:textures/ty.png",
-  "saoworld:ressources/noyau_slime_osseux": "saoworld:textures/tz.png",
-  "saoworld:ressources/oeuf_crocodile": "saoworld:textures/u0.png",
-  "saoworld:ressources/or": "saoworld:textures/u1.png",
-  "saoworld:ressources/oreille_gobelin": "saoworld:textures/u2.png",
-  "saoworld:ressources/orge": "saoworld:textures/u3.png",
-  "saoworld:ressources/ortie": "saoworld:textures/u4.png",
-  "saoworld:ressources/pain": "saoworld:textures/o8.png",
-  "saoworld:ressources/parchemin": "saoworld:textures/u5.png",
-  "saoworld:ressources/pate": "saoworld:textures/u6.png",
-  "saoworld:ressources/patte_fourmi": "saoworld:textures/u7.png",
-  "saoworld:ressources/patte_lapin": "saoworld:textures/u8.png",
-  "saoworld:ressources/pave_rumsteck_pimente": "saoworld:textures/u9.png",
-  "saoworld:ressources/peau_amphibien": "saoworld:textures/ua.png",
-  "saoworld:ressources/peau_cerf": "saoworld:textures/ub.png",
-  "saoworld:ressources/peau_crocodile": "saoworld:textures/uc.png",
-  "saoworld:ressources/peau_kobold": "saoworld:textures/ud.png",
-  "saoworld:ressources/peau_verdatre_gobelin": "saoworld:textures/ue.png",
-  "saoworld:ressources/peche": "saoworld:textures/uf.png",
-  "saoworld:ressources/perle_gelatineuse": "saoworld:textures/ug.png",
-  "saoworld:ressources/petales": "saoworld:textures/uh.png",
-  "saoworld:ressources/piece_kobold": "saoworld:textures/ui.png",
-  "saoworld:ressources/pierre": "saoworld:textures/uj.png",
-  "saoworld:ressources/pierre_taille": "saoworld:textures/uk.png",
-  "saoworld:ressources/pierre_taillee": "saoworld:textures/ul.png",
-  "saoworld:ressources/pince_scorpion": "saoworld:textures/um.png",
-  "saoworld:ressources/planche_bouleau": "saoworld:textures/un.png",
-  "saoworld:ressources/planche_chene": "saoworld:textures/uo.png",
-  "saoworld:ressources/planche_mangrove": "saoworld:textures/up.png",
-  "saoworld:ressources/planche_pourrie": "saoworld:textures/uq.png",
-  "saoworld:ressources/planche_sapin": "saoworld:textures/ur.png",
-  "saoworld:ressources/plaque_ver": "saoworld:textures/us.png",
-  "saoworld:ressources/plateau_fruits_mer": "saoworld:textures/ut.png",
-  "saoworld:ressources/plateau_poissons": "saoworld:textures/uu.png",
-  "saoworld:ressources/platine": "saoworld:textures/uv.png",
-  "saoworld:ressources/poche_venin_scorpion": "saoworld:textures/uw.png",
-  "saoworld:ressources/pointe_fleche": "saoworld:textures/ux.png",
-  "saoworld:ressources/poisson_cavernes": "saoworld:textures/uy.png",
-  "saoworld:ressources/poisson_grille": "saoworld:textures/uz.png",
-  "saoworld:ressources/poisson_marais": "saoworld:textures/v0.png",
-  "saoworld:ressources/pomme_de_pin": "saoworld:textures/v1.png",
-  "saoworld:ressources/potion_energie": "saoworld:textures/v2.png",
-  "saoworld:ressources/potion_soin": "saoworld:textures/v3.png",
-  "saoworld:ressources/potion_vision_nocturne": "saoworld:textures/v4.png",
-  "saoworld:ressources/potion_vitesse": "saoworld:textures/v5.png",
-  "saoworld:ressources/poudre_forestiere": "saoworld:textures/v6.png",
-  "saoworld:ressources/poudre_osseuse": "saoworld:textures/v7.png",
-  "saoworld:ressources/poussiere_forge_1": "saoworld:textures/v8.png",
-  "saoworld:ressources/poussiere_or_scarabee": "saoworld:textures/v9.png",
-  "saoworld:ressources/poussiere_os": "saoworld:textures/va.png",
-  "saoworld:ressources/queue_ecureuil": "saoworld:textures/vb.png",
-  "saoworld:ressources/racine": "saoworld:textures/vc.png",
-  "saoworld:ressources/resine": "saoworld:textures/vd.png",
-  "saoworld:ressources/rubis": "saoworld:textures/ve.png",
-  "saoworld:ressources/rumsteak_cerf": "saoworld:textures/vf.png",
-  "saoworld:ressources/sabot_cerf": "saoworld:textures/vg.png",
-  "saoworld:ressources/sabot_taureau": "saoworld:textures/vh.png",
-  "saoworld:ressources/sac_gouchi": "saoworld:textures/vi.png",
-  "saoworld:ressources/sac_venin": "saoworld:textures/vj.png",
-  "saoworld:ressources/sandwitch_cerf": "saoworld:textures/vk.png",
-  "saoworld:ressources/saumon": "saoworld:textures/vl.png",
-  "saoworld:ressources/seau_eau": "saoworld:textures/vm.png",
-  "saoworld:ressources/seau_vide": "saoworld:textures/vn.png",
-  "saoworld:ressources/sel": "saoworld:textures/vo.png",
-  "saoworld:ressources/seve": "saoworld:textures/vp.png",
-  "saoworld:ressources/seve_acide": "saoworld:textures/vq.png",
-  "saoworld:ressources/seve_ancestrale": "saoworld:textures/vr.png",
-  "saoworld:ressources/soupe_algues": "saoworld:textures/vs.png",
-  "saoworld:ressources/spore": "saoworld:textures/vt.png",
-  "saoworld:ressources/steak_cerf": "saoworld:textures/vu.png",
-  "saoworld:ressources/steak_crocodile_epice": "saoworld:textures/vv.png",
-  "saoworld:ressources/steak_loup": "saoworld:textures/vw.png",
-  "saoworld:ressources/steak_loup_aromatise": "saoworld:textures/vx.png",
-  "saoworld:ressources/steak_loup_epice": "saoworld:textures/vx.png",
-  "saoworld:ressources/tige": "saoworld:textures/vy.png",
-  "saoworld:ressources/tissu": "saoworld:textures/vz.png",
-  "saoworld:ressources/titane": "saoworld:textures/w0.png",
-  "saoworld:ressources/trefle": "saoworld:textures/w1.png",
-  "saoworld:ressources/truite": "saoworld:textures/w2.png",
-  "saoworld:ressources/tungstene": "saoworld:textures/w3.png",
-  "saoworld:ressources/vairon": "saoworld:textures/w4.png",
-  "saoworld:ressources/venin_guepe": "saoworld:textures/w5.png",
-  "saoworld:ressources/venin_marais": "saoworld:textures/w6.png",
-  "saoworld:ressources/venin_purifie": "saoworld:textures/w7.png",
-  "saoworld:ressources/viande": "saoworld:textures/w8.png",
-  "saoworld:ressources/viande_crocodile": "saoworld:textures/w9.png",
-  "saoworld:ressources/viande_cuisse": "saoworld:textures/wa.png",
-  "saoworld:ressources/viande_fleur_bleue": "saoworld:textures/wb.png",
-  "saoworld:ressources/viande_loup": "saoworld:textures/wc.png",
-  "saoworld:ressources/viande_preparee": "saoworld:textures/wd.png",
-  "saoworld:ressources/viande_steak": "saoworld:textures/we.png"
+  "saoworld:ressources/aiguillon_scorpion": "saoworld:textures/re.png",
+  "saoworld:ressources/aile_guepe": "saoworld:textures/rf.png",
+  "saoworld:ressources/algues": "saoworld:textures/rg.png",
+  "saoworld:ressources/alliance": "saoworld:textures/rh.png",
+  "saoworld:ressources/amulette": "saoworld:textures/ri.png",
+  "saoworld:ressources/anguille": "saoworld:textures/rj.png",
+  "saoworld:ressources/anneau": "saoworld:textures/rk.png",
+  "saoworld:ressources/anneau_nasal_minotaure": "saoworld:textures/rl.png",
+  "saoworld:ressources/antidote": "saoworld:textures/rm.png",
+  "saoworld:ressources/argent": "saoworld:textures/rn.png",
+  "saoworld:ressources/aromates": "saoworld:textures/ro.png",
+  "saoworld:ressources/baie_toxique": "saoworld:textures/62.png",
+  "saoworld:ressources/bandelette": "saoworld:textures/rp.png",
+  "saoworld:ressources/bar_commun": "saoworld:textures/rq.png",
+  "saoworld:ressources/bave_chef_gobelin": "saoworld:textures/rr.png",
+  "saoworld:ressources/bave_slime": "saoworld:textures/rs.png",
+  "saoworld:ressources/belladone": "saoworld:textures/rt.png",
+  "saoworld:ressources/bois_acajou": "saoworld:textures/ru.png",
+  "saoworld:ressources/bois_bouleau": "saoworld:textures/rv.png",
+  "saoworld:ressources/bois_cerf": "saoworld:textures/rw.png",
+  "saoworld:ressources/bois_chene": "saoworld:textures/rx.png",
+  "saoworld:ressources/bois_mangrove": "saoworld:textures/ry.png",
+  "saoworld:ressources/bois_mielaurier": "saoworld:textures/rz.png",
+  "saoworld:ressources/bois_mort": "saoworld:textures/s0.png",
+  "saoworld:ressources/bois_noyer": "saoworld:textures/s1.png",
+  "saoworld:ressources/bois_palmier": "saoworld:textures/s2.png",
+  "saoworld:ressources/bois_pourri": "saoworld:textures/s3.png",
+  "saoworld:ressources/bois_racine_epaisse": "saoworld:textures/s4.png",
+  "saoworld:ressources/bois_sapin": "saoworld:textures/s5.png",
+  "saoworld:ressources/botte_peche": "saoworld:textures/s6.png",
+  "saoworld:ressources/bouillon": "saoworld:textures/s7.png",
+  "saoworld:ressources/boule_slime": "saoworld:textures/s8.png",
+  "saoworld:ressources/boule_slime_osseux": "saoworld:textures/s9.png",
+  "saoworld:ressources/bourse": "saoworld:textures/sa.png",
+  "saoworld:ressources/bourse_gray": "saoworld:textures/sb.png",
+  "saoworld:ressources/brindille": "saoworld:textures/sc.png",
+  "saoworld:ressources/brochet": "saoworld:textures/sd.png",
+  "saoworld:ressources/brochette_poulpe": "saoworld:textures/se.png",
+  "saoworld:ressources/buche_bois_mort": "saoworld:textures/sf.png",
+  "saoworld:ressources/buche_bouleau": "saoworld:textures/sg.png",
+  "saoworld:ressources/buche_chene": "saoworld:textures/sh.png",
+  "saoworld:ressources/buche_sapin": "saoworld:textures/si.png",
+  "saoworld:ressources/cape_bandit": "saoworld:textures/sj.png",
+  "saoworld:ressources/carapace_scorpion": "saoworld:textures/sk.png",
+  "saoworld:ressources/cargaison": "saoworld:textures/sl.png",
+  "saoworld:ressources/carpe": "saoworld:textures/sm.png",
+  "saoworld:ressources/carpe_spores": "saoworld:textures/sn.png",
+  "saoworld:ressources/catalyseur": "saoworld:textures/so.png",
+  "saoworld:ressources/chaine_acier": "saoworld:textures/sp.png",
+  "saoworld:ressources/chaine_argent": "saoworld:textures/sq.png",
+  "saoworld:ressources/chaine_cuivre": "saoworld:textures/sr.png",
+  "saoworld:ressources/chaine_fer": "saoworld:textures/ss.png",
+  "saoworld:ressources/chaine_vegetale": "saoworld:textures/st.png",
+  "saoworld:ressources/champignon": "saoworld:textures/su.png",
+  "saoworld:ressources/champignon_seche": "saoworld:textures/sv.png",
+  "saoworld:ressources/charbon": "saoworld:textures/sw.png",
+  "saoworld:ressources/cle_argentee": "saoworld:textures/sx.png",
+  "saoworld:ressources/cle_donjon_marais_profond": "saoworld:textures/sy.png",
+  "saoworld:ressources/cle_donjon_repaire_kobolds": "saoworld:textures/sz.png",
+  "saoworld:ressources/cle_donjon_slime": "saoworld:textures/t0.png",
+  "saoworld:ressources/cle_universelle": "saoworld:textures/t1.png",
+  "saoworld:ressources/coeur_necrotique": "saoworld:textures/t2.png",
+  "saoworld:ressources/coeur_rootlord": "saoworld:textures/t3.png",
+  "saoworld:ressources/corne_minotaure": "saoworld:textures/t4.png",
+  "saoworld:ressources/corne_mouton": "saoworld:textures/t5.png",
+  "saoworld:ressources/corne_scarabee": "saoworld:textures/t6.png",
+  "saoworld:ressources/corne_taureau": "saoworld:textures/t7.png",
+  "saoworld:ressources/couronne_roi_scorpion": "saoworld:textures/t8.png",
+  "saoworld:ressources/cristal_soin": "saoworld:textures/t9.png",
+  "saoworld:ressources/cristal_soin_mineur": "saoworld:textures/ta.png",
+  "saoworld:ressources/cristal_teleportation": "saoworld:textures/tb.png",
+  "saoworld:ressources/cristal_ver": "saoworld:textures/tc.png",
+  "saoworld:ressources/croc_loup": "saoworld:textures/td.png",
+  "saoworld:ressources/croc_tarentule": "saoworld:textures/te.png",
+  "saoworld:ressources/croc_ver": "saoworld:textures/tf.png",
+  "saoworld:ressources/crochet_voleur": "saoworld:textures/tg.png",
+  "saoworld:ressources/crystal_soin": "saoworld:textures/th.png",
+  "saoworld:ressources/cuir_minotaure": "saoworld:textures/ti.png",
+  "saoworld:ressources/cuir_renforce": "saoworld:textures/tj.png",
+  "saoworld:ressources/cuir_taureau": "saoworld:textures/tk.png",
+  "saoworld:ressources/cuir_traite": "saoworld:textures/tl.png",
+  "saoworld:ressources/cuisse": "saoworld:textures/tm.png",
+  "saoworld:ressources/cuisse_grenouille": "saoworld:textures/tn.png",
+  "saoworld:ressources/cuisse_grenouille_luisante": "saoworld:textures/to.png",
+  "saoworld:ressources/cuivre": "saoworld:textures/tp.png",
+  "saoworld:ressources/dague_kobold": "saoworld:textures/63.png",
+  "saoworld:ressources/dague_rouillee": "saoworld:textures/tq.png",
+  "saoworld:ressources/dard_guepe": "saoworld:textures/tr.png",
+  "saoworld:ressources/defense_sanglier": "saoworld:textures/ts.png",
+  "saoworld:ressources/dent_chef_gobelin": "saoworld:textures/tt.png",
+  "saoworld:ressources/dent_kobold": "saoworld:textures/tu.png",
+  "saoworld:ressources/dent_sanglier": "saoworld:textures/tv.png",
+  "saoworld:ressources/dent_vorace": "saoworld:textures/tw.png",
+  "saoworld:ressources/dorade_sables": "saoworld:textures/tx.png",
+  "saoworld:ressources/eau": "saoworld:textures/ty.png",
+  "saoworld:ressources/ecaille_crocodile": "saoworld:textures/tz.png",
+  "saoworld:ressources/echantillon_slime": "saoworld:textures/u0.png",
+  "saoworld:ressources/ecorce": "saoworld:textures/64.png",
+  "saoworld:ressources/ecorce_noire": "saoworld:textures/65.png",
+  "saoworld:ressources/ecorce_tropicale": "saoworld:textures/66.png",
+  "saoworld:ressources/elixir_rage": "saoworld:textures/u1.png",
+  "saoworld:ressources/elixir_respiration_eau": "saoworld:textures/u2.png",
+  "saoworld:ressources/elixir_robustesse_majeur": "saoworld:textures/u3.png",
+  "saoworld:ressources/elixir_robustesse_mineur": "saoworld:textures/u4.png",
+  "saoworld:ressources/elytre_scarabee": "saoworld:textures/u5.png",
+  "saoworld:ressources/emeraude": "saoworld:textures/u6.png",
+  "saoworld:ressources/emeraude_brut": "saoworld:textures/u7.png",
+  "saoworld:ressources/emeraude_poli": "saoworld:textures/u8.png",
+  "saoworld:ressources/epices_douces": "saoworld:textures/u9.png",
+  "saoworld:ressources/epices_fortes": "saoworld:textures/ua.png",
+  "saoworld:ressources/essence_magique": "saoworld:textures/ub.png",
+  "saoworld:ressources/etain": "saoworld:textures/uc.png",
+  "saoworld:ressources/extrait_belladone": "saoworld:textures/ud.png",
+  "saoworld:ressources/farine": "saoworld:textures/ue.png",
+  "saoworld:ressources/farine_orge": "saoworld:textures/uf.png",
+  "saoworld:ressources/fer": "saoworld:textures/ug.png",
+  "saoworld:ressources/feuille": "saoworld:textures/uh.png",
+  "saoworld:ressources/feuille_carnivore": "saoworld:textures/ui.png",
+  "saoworld:ressources/feuille_lapin": "saoworld:textures/uj.png",
+  "saoworld:ressources/fil": "saoworld:textures/uk.png",
+  "saoworld:ressources/fleur_bleue": "saoworld:textures/ul.png",
+  "saoworld:ressources/fourrure_lapin": "saoworld:textures/um.png",
+  "saoworld:ressources/fourrure_loup": "saoworld:textures/un.png",
+  "saoworld:ressources/fourrure_sanglier": "saoworld:textures/uo.png",
+  "saoworld:ressources/fragment_technique_1": "saoworld:textures/up.png",
+  "saoworld:ressources/fragment_technique_2": "saoworld:textures/uq.png",
+  "saoworld:ressources/fragment_technique_3": "saoworld:textures/ur.png",
+  "saoworld:ressources/fragment_visqueux": "saoworld:textures/us.png",
+  "saoworld:ressources/gelee_osseuse": "saoworld:textures/ut.png",
+  "saoworld:ressources/gelee_royale": "saoworld:textures/uu.png",
+  "saoworld:ressources/gelee_slime": "saoworld:textures/uv.png",
+  "saoworld:ressources/gelee_verdatre": "saoworld:textures/uw.png",
+  "saoworld:ressources/gemme_puissance_1": "saoworld:textures/ux.png",
+  "saoworld:ressources/gemme_puissance_universelle": "saoworld:textures/uy.png",
+  "saoworld:ressources/gemme_securite_1": "saoworld:textures/uz.png",
+  "saoworld:ressources/gemme_securite_universelle": "saoworld:textures/v0.png",
+  "saoworld:ressources/gigot_mouton": "saoworld:textures/v1.png",
+  "saoworld:ressources/gland": "saoworld:textures/v2.png",
+  "saoworld:ressources/glande_acide_fourmi": "saoworld:textures/v3.png",
+  "saoworld:ressources/graine_forestiere": "saoworld:textures/v4.png",
+  "saoworld:ressources/graine_nepenthes": "saoworld:textures/v5.png",
+  "saoworld:ressources/graisse_animale": "saoworld:textures/v6.png",
+  "saoworld:ressources/graisse_royale": "saoworld:textures/v7.png",
+  "saoworld:ressources/griffe_loup": "saoworld:textures/v8.png",
+  "saoworld:ressources/hampe": "saoworld:textures/v9.png",
+  "saoworld:ressources/herbe_fraiche": "saoworld:textures/va.png",
+  "saoworld:ressources/jaret_cerf": "saoworld:textures/vb.png",
+  "saoworld:ressources/jeune_cactus": "saoworld:textures/vc.png",
+  "saoworld:ressources/joaillerie": "saoworld:textures/vd.png",
+  "saoworld:ressources/joint_metal": "saoworld:textures/ve.png",
+  "saoworld:ressources/laine_mouton": "saoworld:textures/vf.png",
+  "saoworld:ressources/lambeau_etendard_gobelin": "saoworld:textures/vg.png",
+  "saoworld:ressources/lame_acier": "saoworld:textures/vh.png",
+  "saoworld:ressources/lame_ebrechee_gobelin": "saoworld:textures/vi.png",
+  "saoworld:ressources/lame_fer": "saoworld:textures/vj.png",
+  "saoworld:ressources/lingot_acier": "saoworld:textures/68.png",
+  "saoworld:ressources/lingot_argent": "saoworld:textures/vk.png",
+  "saoworld:ressources/lingot_cuivre": "saoworld:textures/vl.png",
+  "saoworld:ressources/lingot_fer": "saoworld:textures/69.png",
+  "saoworld:ressources/livre": "saoworld:textures/vm.png",
+  "saoworld:ressources/livre_fleur": "saoworld:textures/vn.png",
+  "saoworld:ressources/manche_outil": "saoworld:textures/vo.png",
+  "saoworld:ressources/manche_renforce": "saoworld:textures/vp.png",
+  "saoworld:ressources/mandibule_fourmi": "saoworld:textures/vq.png",
+  "saoworld:ressources/marinade": "saoworld:textures/vr.png",
+  "saoworld:ressources/marinde": "saoworld:textures/vs.png",
+  "saoworld:ressources/medave": "saoworld:textures/vt.png",
+  "saoworld:ressources/message": "saoworld:textures/vu.png",
+  "saoworld:ressources/miel_royal": "saoworld:textures/vv.png",
+  "saoworld:ressources/miel_sauvage": "saoworld:textures/vw.png",
+  "saoworld:ressources/mielaurier_cristallise": "saoworld:textures/vx.png",
+  "saoworld:ressources/minerai_fer": "saoworld:textures/vy.png",
+  "saoworld:ressources/monture_acier": "saoworld:textures/vz.png",
+  "saoworld:ressources/monture_argent": "saoworld:textures/w0.png",
+  "saoworld:ressources/monture_bois": "saoworld:textures/w1.png",
+  "saoworld:ressources/monture_cuivre": "saoworld:textures/w2.png",
+  "saoworld:ressources/monture_fer": "saoworld:textures/w3.png",
+  "saoworld:ressources/mucus_primordial": "saoworld:textures/67.png",
+  "saoworld:ressources/mue_araignee": "saoworld:textures/w4.png",
+  "saoworld:ressources/muqueuse_grenouille": "saoworld:textures/w5.png",
+  "saoworld:ressources/nectar_corrosif": "saoworld:textures/w6.png",
+  "saoworld:ressources/noisette_enchantee": "saoworld:textures/w7.png",
+  "saoworld:ressources/noix_enchantee": "saoworld:textures/w8.png",
+  "saoworld:ressources/noyau_slime": "saoworld:textures/w9.png",
+  "saoworld:ressources/noyau_slime_osseux": "saoworld:textures/wa.png",
+  "saoworld:ressources/oeil_roi_scorpion": "saoworld:textures/wb.png",
+  "saoworld:ressources/oeuf_crocodile": "saoworld:textures/wc.png",
+  "saoworld:ressources/oeuf_tarentule": "saoworld:textures/wd.png",
+  "saoworld:ressources/or": "saoworld:textures/we.png",
+  "saoworld:ressources/oreille_gobelin": "saoworld:textures/wf.png",
+  "saoworld:ressources/orge": "saoworld:textures/wg.png",
+  "saoworld:ressources/ortie": "saoworld:textures/wh.png",
+  "saoworld:ressources/oseille": "saoworld:textures/wi.png",
+  "saoworld:ressources/pain": "saoworld:textures/q4.png",
+  "saoworld:ressources/palier_pass_noel": "saoworld:textures/wj.png",
+  "saoworld:ressources/parchemin": "saoworld:textures/wk.png",
+  "saoworld:ressources/pate": "saoworld:textures/wl.png",
+  "saoworld:ressources/patte_araignee": "saoworld:textures/wm.png",
+  "saoworld:ressources/patte_fourmi": "saoworld:textures/wn.png",
+  "saoworld:ressources/patte_lapin": "saoworld:textures/wo.png",
+  "saoworld:ressources/pave_rumsteck_pimente": "saoworld:textures/wp.png",
+  "saoworld:ressources/peau_amphibien": "saoworld:textures/wq.png",
+  "saoworld:ressources/peau_cerf": "saoworld:textures/wr.png",
+  "saoworld:ressources/peau_crocodile": "saoworld:textures/ws.png",
+  "saoworld:ressources/peau_kobold": "saoworld:textures/wt.png",
+  "saoworld:ressources/peau_verdatre_gobelin": "saoworld:textures/wu.png",
+  "saoworld:ressources/peche": "saoworld:textures/wv.png",
+  "saoworld:ressources/perche_moussue": "saoworld:textures/ww.png",
+  "saoworld:ressources/perle_gelatineuse": "saoworld:textures/wx.png",
+  "saoworld:ressources/petales": "saoworld:textures/wy.png",
+  "saoworld:ressources/piece_kobold": "saoworld:textures/wz.png",
+  "saoworld:ressources/pierre": "saoworld:textures/x0.png",
+  "saoworld:ressources/pierre_taille": "saoworld:textures/x1.png",
+  "saoworld:ressources/pierre_taillee": "saoworld:textures/x2.png",
+  "saoworld:ressources/pince_scorpion": "saoworld:textures/x3.png",
+  "saoworld:ressources/planche_bouleau": "saoworld:textures/6a.png",
+  "saoworld:ressources/planche_chene": "saoworld:textures/x4.png",
+  "saoworld:ressources/planche_mangrove": "saoworld:textures/6b.png",
+  "saoworld:ressources/planche_pourrie": "saoworld:textures/6c.png",
+  "saoworld:ressources/planche_sapin": "saoworld:textures/6d.png",
+  "saoworld:ressources/plaque_ver": "saoworld:textures/x5.png",
+  "saoworld:ressources/plateau_fruits_mer": "saoworld:textures/x6.png",
+  "saoworld:ressources/plateau_poissons": "saoworld:textures/x7.png",
+  "saoworld:ressources/platine": "saoworld:textures/x8.png",
+  "saoworld:ressources/poche_venin_scorpion": "saoworld:textures/x9.png",
+  "saoworld:ressources/poil_araignee": "saoworld:textures/xa.png",
+  "saoworld:ressources/poil_tarentule": "saoworld:textures/xb.png",
+  "saoworld:ressources/pointe_fleche": "saoworld:textures/xc.png",
+  "saoworld:ressources/poisson_cavernes": "saoworld:textures/xd.png",
+  "saoworld:ressources/poisson_chat_savane": "saoworld:textures/xe.png",
+  "saoworld:ressources/poisson_grille": "saoworld:textures/xf.png",
+  "saoworld:ressources/poisson_lanterne_aveugle": "saoworld:textures/xg.png",
+  "saoworld:ressources/poisson_marais": "saoworld:textures/xh.png",
+  "saoworld:ressources/pomme_de_pin": "saoworld:textures/xi.png",
+  "saoworld:ressources/potion_energie": "saoworld:textures/xj.png",
+  "saoworld:ressources/potion_soin": "saoworld:textures/xk.png",
+  "saoworld:ressources/potion_vision_nocturne": "saoworld:textures/xl.png",
+  "saoworld:ressources/potion_vitesse": "saoworld:textures/61.png",
+  "saoworld:ressources/poudre_forestiere": "saoworld:textures/xm.png",
+  "saoworld:ressources/poudre_osseuse": "saoworld:textures/xn.png",
+  "saoworld:ressources/poussiere_forge_1": "saoworld:textures/xo.png",
+  "saoworld:ressources/poussiere_or_scarabee": "saoworld:textures/xp.png",
+  "saoworld:ressources/poussiere_os": "saoworld:textures/xq.png",
+  "saoworld:ressources/queue_ecureuil": "saoworld:textures/xr.png",
+  "saoworld:ressources/queue_lezard_ecorce": "saoworld:textures/xs.png",
+  "saoworld:ressources/racine": "saoworld:textures/xt.png",
+  "saoworld:ressources/racines_manioc": "saoworld:textures/xu.png",
+  "saoworld:ressources/resine": "saoworld:textures/xv.png",
+  "saoworld:ressources/rubis": "saoworld:textures/xw.png",
+  "saoworld:ressources/rumsteak_cerf": "saoworld:textures/xx.png",
+  "saoworld:ressources/sabot_cerf": "saoworld:textures/xy.png",
+  "saoworld:ressources/sabot_taureau": "saoworld:textures/xz.png",
+  "saoworld:ressources/sac_gouchi": "saoworld:textures/y0.png",
+  "saoworld:ressources/sac_venin": "saoworld:textures/y1.png",
+  "saoworld:ressources/sandwitch_cerf": "saoworld:textures/y2.png",
+  "saoworld:ressources/sang_roi_scorpion": "saoworld:textures/y3.png",
+  "saoworld:ressources/saumon": "saoworld:textures/y4.png",
+  "saoworld:ressources/seau_eau": "saoworld:textures/y5.png",
+  "saoworld:ressources/seau_vide": "saoworld:textures/y6.png",
+  "saoworld:ressources/sel": "saoworld:textures/y7.png",
+  "saoworld:ressources/seve": "saoworld:textures/y8.png",
+  "saoworld:ressources/seve_acide": "saoworld:textures/y9.png",
+  "saoworld:ressources/seve_ancestrale": "saoworld:textures/ya.png",
+  "saoworld:ressources/soie_araignee": "saoworld:textures/yb.png",
+  "saoworld:ressources/soie_tarentule": "saoworld:textures/yc.png",
+  "saoworld:ressources/soupe_algues": "saoworld:textures/yd.png",
+  "saoworld:ressources/spore": "saoworld:textures/ye.png",
+  "saoworld:ressources/steak_cerf": "saoworld:textures/yf.png",
+  "saoworld:ressources/steak_crocodile_epice": "saoworld:textures/yg.png",
+  "saoworld:ressources/steak_loup": "saoworld:textures/yh.png",
+  "saoworld:ressources/steak_loup_aromatise": "saoworld:textures/yi.png",
+  "saoworld:ressources/steak_loup_epice": "saoworld:textures/yi.png",
+  "saoworld:ressources/tige": "saoworld:textures/yj.png",
+  "saoworld:ressources/tissu": "saoworld:textures/yk.png",
+  "saoworld:ressources/titane": "saoworld:textures/yl.png",
+  "saoworld:ressources/trefle": "saoworld:textures/ym.png",
+  "saoworld:ressources/truite": "saoworld:textures/yn.png",
+  "saoworld:ressources/tungstene": "saoworld:textures/yo.png",
+  "saoworld:ressources/vairon": "saoworld:textures/yp.png",
+  "saoworld:ressources/venin_guepe": "saoworld:textures/yq.png",
+  "saoworld:ressources/venin_marais": "saoworld:textures/yr.png",
+  "saoworld:ressources/venin_purifie": "saoworld:textures/ys.png",
+  "saoworld:ressources/viande": "saoworld:textures/yt.png",
+  "saoworld:ressources/viande_crocodile": "saoworld:textures/yu.png",
+  "saoworld:ressources/viande_cuisse": "saoworld:textures/yv.png",
+  "saoworld:ressources/viande_fleur_bleue": "saoworld:textures/yw.png",
+  "saoworld:ressources/viande_loup": "saoworld:textures/yx.png",
+  "saoworld:ressources/viande_preparee": "saoworld:textures/yy.png",
+  "saoworld:ressources/viande_steak": "saoworld:textures/yz.png"
  },
  "models": {
   "akihiko_kayaba": {
@@ -562,12 +618,84 @@
    "tool": "NONE",
    "type": "IGNORE"
   },
+  "amanite_marcheuse": {
+   "category": "mob",
+   "name": "Amanita andante",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "amanite_marcheuse_particle": {
+   "category": "ignore",
+   "name": "Amanite marcheuse particle",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "araignee": {
+   "category": "mob",
+   "drops": [
+    "saoworld:ressources/mue_araignee",
+    "saoworld:ressources/patte_araignee",
+    "saoworld:ressources/poil_araignee",
+    "saoworld:ressources/soie_araignee"
+   ],
+   "icon": "saoworld:textures/w4.png",
+   "iconItem": "saoworld:ressources/mue_araignee",
+   "name": "Araña",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "araignee_cocon": {
+   "category": "mob",
+   "drops": [
+    "saoworld:ressources/mue_araignee",
+    "saoworld:ressources/patte_araignee",
+    "saoworld:ressources/poil_araignee",
+    "saoworld:ressources/soie_araignee"
+   ],
+   "icon": "saoworld:textures/w4.png",
+   "iconItem": "saoworld:ressources/mue_araignee",
+   "name": "Capullo de araña",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "araignee_cocon_particle": {
+   "category": "ignore",
+   "name": "Araignee cocon particle",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "araignee_juvenile": {
+   "category": "mob",
+   "drops": [
+    "saoworld:ressources/mue_araignee",
+    "saoworld:ressources/patte_araignee",
+    "saoworld:ressources/poil_araignee",
+    "saoworld:ressources/soie_araignee"
+   ],
+   "icon": "saoworld:textures/w4.png",
+   "iconItem": "saoworld:ressources/mue_araignee",
+   "name": "Araña joven",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "araignee_juvenile_particle": {
+   "category": "ignore",
+   "name": "Araignee juvenile particle",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "araignee_particle": {
+   "category": "ignore",
+   "name": "Araignee particle",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
   "arbre_acajou": {
    "category": "wood",
    "drops": [
     "saoworld:ressources/bois_acajou"
    ],
-   "icon": "saoworld:textures/pp.png",
+   "icon": "saoworld:textures/ru.png",
    "iconItem": "saoworld:ressources/bois_acajou",
    "name": "Caoba",
    "tool": "AXE",
@@ -579,7 +707,7 @@
     "saoworld:ressources/bois_bouleau",
     "saoworld:ressources/buche_bouleau"
    ],
-   "icon": "saoworld:textures/pq.png",
+   "icon": "saoworld:textures/rv.png",
    "iconItem": "saoworld:ressources/bois_bouleau",
    "name": "Abedul",
    "tool": "AXE",
@@ -597,7 +725,7 @@
     "saoworld:ressources/bois_chene",
     "saoworld:ressources/buche_chene"
    ],
-   "icon": "saoworld:textures/ps.png",
+   "icon": "saoworld:textures/rx.png",
    "iconItem": "saoworld:ressources/bois_chene",
    "name": "Roble",
    "tool": "AXE",
@@ -608,7 +736,7 @@
    "drops": [
     "saoworld:ressources/bois_mangrove"
    ],
-   "icon": "saoworld:textures/pt.png",
+   "icon": "saoworld:textures/ry.png",
    "iconItem": "saoworld:ressources/bois_mangrove",
    "name": "Manglar",
    "tool": "AXE",
@@ -617,9 +745,10 @@
   "arbre_mielaurier": {
    "category": "wood",
    "drops": [
-    "saoworld:ressources/bois_mielaurier"
+    "saoworld:ressources/bois_mielaurier",
+    "saoworld:ressources/mielaurier_cristallise"
    ],
-   "icon": "saoworld:textures/pu.png",
+   "icon": "saoworld:textures/rz.png",
    "iconItem": "saoworld:ressources/bois_mielaurier",
    "name": "Mielaurel",
    "tool": "AXE",
@@ -631,7 +760,7 @@
     "saoworld:ressources/bois_mort",
     "saoworld:ressources/buche_bois_mort"
    ],
-   "icon": "saoworld:textures/pv.png",
+   "icon": "saoworld:textures/s0.png",
    "iconItem": "saoworld:ressources/bois_mort",
    "name": "Árbol muerto",
    "tool": "AXE",
@@ -639,6 +768,11 @@
   },
   "arbre_noyer": {
    "category": "wood",
+   "drops": [
+    "saoworld:ressources/bois_noyer"
+   ],
+   "icon": "saoworld:textures/s1.png",
+   "iconItem": "saoworld:ressources/bois_noyer",
    "name": "Nogal",
    "tool": "AXE",
    "type": "RESOURCE"
@@ -648,7 +782,7 @@
    "drops": [
     "saoworld:ressources/bois_palmier"
    ],
-   "icon": "saoworld:textures/pw.png",
+   "icon": "saoworld:textures/s2.png",
    "iconItem": "saoworld:ressources/bois_palmier",
    "name": "Palmera",
    "tool": "AXE",
@@ -659,7 +793,7 @@
    "drops": [
     "saoworld:ressources/bois_racine_epaisse"
    ],
-   "icon": "saoworld:textures/py.png",
+   "icon": "saoworld:textures/s4.png",
    "iconItem": "saoworld:ressources/bois_racine_epaisse",
    "name": "Árbol de raíz gruesa",
    "tool": "AXE",
@@ -673,7 +807,7 @@
     "saoworld:ressources/bois_sapin",
     "saoworld:ressources/buche_sapin"
    ],
-   "icon": "saoworld:textures/pz.png",
+   "icon": "saoworld:textures/s5.png",
    "iconItem": "saoworld:ressources/bois_sapin",
    "name": "Abeto",
    "tool": "AXE",
@@ -714,11 +848,28 @@
    "drops": [
     "saoworld:ressources/cape_bandit"
    ],
-   "icon": "saoworld:textures/qd.png",
+   "icon": "saoworld:textures/sj.png",
    "iconItem": "saoworld:ressources/cape_bandit",
    "name": "Bandido",
    "tool": "SWORD",
    "type": "MOB"
+  },
+  "bandit_nomme": {
+   "category": "mob",
+   "drops": [
+    "saoworld:ressources/cape_bandit"
+   ],
+   "icon": "saoworld:textures/sj.png",
+   "iconItem": "saoworld:ressources/cape_bandit",
+   "name": "Bandido (con nombre)",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "bandit_nomme_particle": {
+   "category": "ignore",
+   "name": "Bandit nomme particle",
+   "tool": "NONE",
+   "type": "IGNORE"
   },
   "bandit_particle": {
    "category": "ignore",
@@ -738,7 +889,7 @@
     "saoworld:ressources/belladone",
     "saoworld:ressources/extrait_belladone"
    ],
-   "icon": "saoworld:textures/po.png",
+   "icon": "saoworld:textures/rt.png",
    "iconItem": "saoworld:ressources/belladone",
    "name": "Belladona",
    "tool": "SHEARS",
@@ -836,7 +987,7 @@
     "saoworld:ressources/peau_cerf",
     "saoworld:ressources/sabot_cerf"
    ],
-   "icon": "saoworld:textures/pr.png",
+   "icon": "saoworld:textures/rw.png",
    "iconItem": "saoworld:ressources/bois_cerf",
    "name": "Ciervo",
    "tool": "SWORD",
@@ -850,7 +1001,7 @@
     "saoworld:ressources/peau_cerf",
     "saoworld:ressources/sabot_cerf"
    ],
-   "icon": "saoworld:textures/pr.png",
+   "icon": "saoworld:textures/rw.png",
    "iconItem": "saoworld:ressources/bois_cerf",
    "name": "Ciervo navideño",
    "tool": "SWORD",
@@ -859,6 +1010,26 @@
   "cerf_noel_particle": {
    "category": "ignore",
    "name": "Cerf noel particle",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "cerf_nomme": {
+   "category": "mob",
+   "drops": [
+    "saoworld:ressources/bois_cerf",
+    "saoworld:ressources/jaret_cerf",
+    "saoworld:ressources/peau_cerf",
+    "saoworld:ressources/sabot_cerf"
+   ],
+   "icon": "saoworld:textures/rw.png",
+   "iconItem": "saoworld:ressources/bois_cerf",
+   "name": "Ciervo (con nombre)",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "cerf_nomme_particle": {
+   "category": "ignore",
+   "name": "Cerf nomme particle",
    "tool": "NONE",
    "type": "IGNORE"
   },
@@ -874,7 +1045,7 @@
     "saoworld:ressources/champignon",
     "saoworld:ressources/champignon_seche"
    ],
-   "icon": "saoworld:textures/qn.png",
+   "icon": "saoworld:textures/su.png",
    "iconItem": "saoworld:ressources/champignon",
    "name": "Champiñón",
    "tool": "SHEARS",
@@ -928,6 +1099,30 @@
    "tool": "NONE",
    "type": "IGNORE"
   },
+  "crabe": {
+   "category": "mob",
+   "name": "Cangrejo",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "crabe_particle": {
+   "category": "ignore",
+   "name": "Crabe particle",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "crapaud_mares": {
+   "category": "mob",
+   "name": "Sapo de charca",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "crapaud_mares_particle": {
+   "category": "ignore",
+   "name": "Crapaud mares particle",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
   "crazy_cutting_1": {
    "category": "ignore",
    "name": "Crazy cutting 1",
@@ -966,11 +1161,31 @@
     "saoworld:ressources/peau_crocodile",
     "saoworld:ressources/viande_crocodile"
    ],
-   "icon": "saoworld:textures/rp.png",
+   "icon": "saoworld:textures/tz.png",
    "iconItem": "saoworld:ressources/ecaille_crocodile",
    "name": "Cocodrilo",
    "tool": "SWORD",
    "type": "MOB"
+  },
+  "crocodile_nomme": {
+   "category": "mob",
+   "drops": [
+    "saoworld:ressources/ecaille_crocodile",
+    "saoworld:ressources/oeuf_crocodile",
+    "saoworld:ressources/peau_crocodile",
+    "saoworld:ressources/viande_crocodile"
+   ],
+   "icon": "saoworld:textures/tz.png",
+   "iconItem": "saoworld:ressources/ecaille_crocodile",
+   "name": "Cocodrilo (con nombre)",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "crocodile_nomme_particle": {
+   "category": "ignore",
+   "name": "Crocodile nomme particle",
+   "tool": "NONE",
+   "type": "IGNORE"
   },
   "crocodile_particle": {
    "category": "ignore",
@@ -1043,11 +1258,28 @@
    "drops": [
     "saoworld:ressources/queue_ecureuil"
    ],
-   "icon": "saoworld:textures/vb.png",
+   "icon": "saoworld:textures/xr.png",
    "iconItem": "saoworld:ressources/queue_ecureuil",
    "name": "Ardilla",
    "tool": "SWORD",
    "type": "MOB"
+  },
+  "ecureuil_nomme": {
+   "category": "mob",
+   "drops": [
+    "saoworld:ressources/queue_ecureuil"
+   ],
+   "icon": "saoworld:textures/xr.png",
+   "iconItem": "saoworld:ressources/queue_ecureuil",
+   "name": "Ardilla (con nombre)",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "ecureuil_nomme_particle": {
+   "category": "ignore",
+   "name": "Ecureuil nomme particle",
+   "tool": "NONE",
+   "type": "IGNORE"
   },
   "ecureuil_particle": {
    "category": "ignore",
@@ -1061,6 +1293,18 @@
    "tool": "NONE",
    "type": "IGNORE"
   },
+  "fennec_rouge": {
+   "category": "mob",
+   "name": "Fénec rojo",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "fennec_rouge_particle": {
+   "category": "ignore",
+   "name": "Fennec rouge particle",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
   "fleur_bleue": {
    "category": "herb",
    "drops": [
@@ -1068,11 +1312,30 @@
     "saoworld:ressources/livre_fleur",
     "saoworld:ressources/viande_fleur_bleue"
    ],
-   "icon": "saoworld:textures/se.png",
+   "icon": "saoworld:textures/ul.png",
    "iconItem": "saoworld:ressources/fleur_bleue",
    "name": "Flor azul",
    "tool": "SHEARS",
    "type": "RESOURCE"
+  },
+  "fleur_devoreuse": {
+   "category": "mob",
+   "drops": [
+    "saoworld:ressources/fleur_bleue",
+    "saoworld:ressources/livre_fleur",
+    "saoworld:ressources/viande_fleur_bleue"
+   ],
+   "icon": "saoworld:textures/ul.png",
+   "iconItem": "saoworld:ressources/fleur_bleue",
+   "name": "Flor devoradora",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "fleur_devoreuse_particle": {
+   "category": "ignore",
+   "name": "Fleur devoreuse particle",
+   "tool": "NONE",
+   "type": "IGNORE"
   },
   "fourmi": {
    "category": "mob",
@@ -1081,7 +1344,7 @@
     "saoworld:ressources/mandibule_fourmi",
     "saoworld:ressources/patte_fourmi"
    ],
-   "icon": "saoworld:textures/st.png",
+   "icon": "saoworld:textures/v3.png",
    "iconItem": "saoworld:ressources/glande_acide_fourmi",
    "name": "Hormiga",
    "tool": "SWORD",
@@ -1138,7 +1401,7 @@
     "saoworld:ressources/oreille_gobelin",
     "saoworld:ressources/peau_verdatre_gobelin"
    ],
-   "icon": "saoworld:textures/pm.png",
+   "icon": "saoworld:textures/rr.png",
    "iconItem": "saoworld:ressources/bave_chef_gobelin",
    "name": "Goblin",
    "tool": "SWORD",
@@ -1153,7 +1416,7 @@
     "saoworld:ressources/oreille_gobelin",
     "saoworld:ressources/peau_verdatre_gobelin"
    ],
-   "icon": "saoworld:textures/pm.png",
+   "icon": "saoworld:textures/rr.png",
    "iconItem": "saoworld:ressources/bave_chef_gobelin",
    "name": "Jefe goblin",
    "tool": "SWORD",
@@ -1174,7 +1437,7 @@
     "saoworld:ressources/oreille_gobelin",
     "saoworld:ressources/peau_verdatre_gobelin"
    ],
-   "icon": "saoworld:textures/pm.png",
+   "icon": "saoworld:textures/rr.png",
    "iconItem": "saoworld:ressources/bave_chef_gobelin",
    "name": "Goblin guerrero",
    "tool": "SWORD",
@@ -1186,6 +1449,37 @@
    "tool": "NONE",
    "type": "IGNORE"
   },
+  "gobelin_particle": {
+   "category": "ignore",
+   "name": "Gobelin particle",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "golem_etain": {
+   "category": "mob",
+   "drops": [
+    "saoworld:ressources/etain"
+   ],
+   "name": "Gólem de estaño",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "golem_etain_minerai": {
+   "category": "mob",
+   "drops": [
+    "saoworld:ressources/etain",
+    "saoworld:ressources/minerai_fer"
+   ],
+   "name": "Gólem de mineral de estaño",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "golem_etain_particle": {
+   "category": "ignore",
+   "name": "Golem etain particle",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
   "grenouille": {
    "category": "mob",
    "drops": [
@@ -1193,11 +1487,30 @@
     "saoworld:ressources/cuisse_grenouille_luisante",
     "saoworld:ressources/muqueuse_grenouille"
    ],
-   "icon": "saoworld:textures/rd.png",
+   "icon": "saoworld:textures/tn.png",
    "iconItem": "saoworld:ressources/cuisse_grenouille",
    "name": "Rana",
    "tool": "SWORD",
    "type": "MOB"
+  },
+  "grenouille_nomme": {
+   "category": "mob",
+   "drops": [
+    "saoworld:ressources/cuisse_grenouille",
+    "saoworld:ressources/cuisse_grenouille_luisante",
+    "saoworld:ressources/muqueuse_grenouille"
+   ],
+   "icon": "saoworld:textures/tn.png",
+   "iconItem": "saoworld:ressources/cuisse_grenouille",
+   "name": "Rana (con nombre)",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "grenouille_nomme_particle": {
+   "category": "ignore",
+   "name": "Grenouille nomme particle",
+   "tool": "NONE",
+   "type": "IGNORE"
   },
   "grenouille_particle": {
    "category": "ignore",
@@ -1212,11 +1525,30 @@
     "saoworld:ressources/dard_guepe",
     "saoworld:ressources/venin_guepe"
    ],
-   "icon": "saoworld:textures/p9.png",
+   "icon": "saoworld:textures/rf.png",
    "iconItem": "saoworld:ressources/aile_guepe",
    "name": "Avispa",
    "tool": "SWORD",
    "type": "MOB"
+  },
+  "guepe_nomme": {
+   "category": "mob",
+   "drops": [
+    "saoworld:ressources/aile_guepe",
+    "saoworld:ressources/dard_guepe",
+    "saoworld:ressources/venin_guepe"
+   ],
+   "icon": "saoworld:textures/rf.png",
+   "iconItem": "saoworld:ressources/aile_guepe",
+   "name": "Avispa (con nombre)",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "guepe_nomme_particle": {
+   "category": "ignore",
+   "name": "Guepe nomme particle",
+   "tool": "NONE",
+   "type": "IGNORE"
   },
   "guepe_particle": {
    "category": "ignore",
@@ -1226,6 +1558,11 @@
   },
   "herbe_fraiche": {
    "category": "herb",
+   "drops": [
+    "saoworld:ressources/herbe_fraiche"
+   ],
+   "icon": "saoworld:textures/va.png",
+   "iconItem": "saoworld:ressources/herbe_fraiche",
    "name": "Hierba fresca",
    "tool": "SHEARS",
    "type": "RESOURCE"
@@ -1244,6 +1581,11 @@
   },
   "jeune_cactus": {
    "category": "herb",
+   "drops": [
+    "saoworld:ressources/jeune_cactus"
+   ],
+   "icon": "saoworld:textures/vc.png",
+   "iconItem": "saoworld:ressources/jeune_cactus",
    "name": "Cactus joven",
    "tool": "SHEARS",
    "type": "RESOURCE"
@@ -1256,7 +1598,7 @@
     "saoworld:ressources/peau_kobold",
     "saoworld:ressources/piece_kobold"
    ],
-   "icon": "saoworld:textures/rg.png",
+   "icon": "saoworld:textures/63.png",
    "iconItem": "saoworld:ressources/dague_kobold",
    "name": "Kobold",
    "tool": "SWORD",
@@ -1275,7 +1617,7 @@
     "saoworld:ressources/fourrure_lapin",
     "saoworld:ressources/patte_lapin"
    ],
-   "icon": "saoworld:textures/sc.png",
+   "icon": "saoworld:textures/uj.png",
    "iconItem": "saoworld:ressources/feuille_lapin",
    "name": "Conejo frondoso",
    "tool": "SWORD",
@@ -1284,6 +1626,38 @@
   "lapin_feuillu_particle": {
    "category": "ignore",
    "name": "Lapin feuillu particle",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "laughing_coffin": {
+   "category": "mob",
+   "name": "Laughing Coffin",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "laughing_coffin_particle": {
+   "category": "ignore",
+   "name": "Laughing coffin particle",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "lezard_ecorce": {
+   "category": "mob",
+   "drops": [
+    "saoworld:ressources/ecorce",
+    "saoworld:ressources/ecorce_noire",
+    "saoworld:ressources/ecorce_tropicale",
+    "saoworld:ressources/queue_lezard_ecorce"
+   ],
+   "icon": "saoworld:textures/xs.png",
+   "iconItem": "saoworld:ressources/queue_lezard_ecorce",
+   "name": "Lagarto corteza",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "lezard_ecorce_particle": {
+   "category": "ignore",
+   "name": "Lezard ecorce particle",
    "tool": "NONE",
    "type": "IGNORE"
   },
@@ -1307,7 +1681,7 @@
     "saoworld:ressources/griffe_loup",
     "saoworld:ressources/viande_loup"
    ],
-   "icon": "saoworld:textures/r4.png",
+   "icon": "saoworld:textures/td.png",
    "iconItem": "saoworld:ressources/croc_loup",
    "name": "Lobo",
    "tool": "SWORD",
@@ -1321,7 +1695,7 @@
     "saoworld:ressources/griffe_loup",
     "saoworld:ressources/viande_loup"
    ],
-   "icon": "saoworld:textures/r4.png",
+   "icon": "saoworld:textures/td.png",
    "iconItem": "saoworld:ressources/croc_loup",
    "name": "Lobo de escarcha",
    "tool": "SWORD",
@@ -1342,6 +1716,26 @@
   "loup_morsure": {
    "category": "ignore",
    "name": "Loup morsure",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "loup_nomme": {
+   "category": "mob",
+   "drops": [
+    "saoworld:ressources/croc_loup",
+    "saoworld:ressources/fourrure_loup",
+    "saoworld:ressources/griffe_loup",
+    "saoworld:ressources/viande_loup"
+   ],
+   "icon": "saoworld:textures/td.png",
+   "iconItem": "saoworld:ressources/croc_loup",
+   "name": "Lobo (con nombre)",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "loup_nomme_particle": {
+   "category": "ignore",
+   "name": "Loup nomme particle",
    "tool": "NONE",
    "type": "IGNORE"
   },
@@ -1378,10 +1772,11 @@
   "mielaurier_cristallise": {
    "category": "ore",
    "drops": [
-    "saoworld:ressources/bois_mielaurier"
+    "saoworld:ressources/bois_mielaurier",
+    "saoworld:ressources/mielaurier_cristallise"
    ],
-   "icon": "saoworld:textures/pu.png",
-   "iconItem": "saoworld:ressources/bois_mielaurier",
+   "icon": "saoworld:textures/vx.png",
+   "iconItem": "saoworld:ressources/mielaurier_cristallise",
    "name": "Mielaurel cristalizado",
    "tool": "PICKAXE",
    "type": "RESOURCE"
@@ -1391,7 +1786,7 @@
    "drops": [
     "saoworld:ressources/argent"
    ],
-   "icon": "saoworld:textures/ph.png",
+   "icon": "saoworld:textures/rn.png",
    "iconItem": "saoworld:ressources/argent",
    "name": "Mineral de plata",
    "tool": "PICKAXE",
@@ -1402,7 +1797,7 @@
    "drops": [
     "saoworld:ressources/charbon"
    ],
-   "icon": "saoworld:textures/qp.png",
+   "icon": "saoworld:textures/sw.png",
    "iconItem": "saoworld:ressources/charbon",
    "name": "Mineral de carbón",
    "tool": "PICKAXE",
@@ -1413,7 +1808,7 @@
    "drops": [
     "saoworld:ressources/cuivre"
    ],
-   "icon": "saoworld:textures/rf.png",
+   "icon": "saoworld:textures/tp.png",
    "iconItem": "saoworld:ressources/cuivre",
    "name": "Mineral de cobre",
    "tool": "PICKAXE",
@@ -1424,7 +1819,7 @@
    "drops": [
     "saoworld:ressources/etain"
    ],
-   "icon": "saoworld:textures/s5.png",
+   "icon": "saoworld:textures/uc.png",
    "iconItem": "saoworld:ressources/etain",
    "name": "Mineral de estaño",
    "tool": "PICKAXE",
@@ -1433,10 +1828,10 @@
   "minerais_fer": {
    "category": "ore",
    "drops": [
-    "saoworld:ressources/minerai_fer",
-    "saoworld:ressources/fer"
+    "saoworld:ressources/fer",
+    "saoworld:ressources/minerai_fer"
    ],
-   "icon": "saoworld:textures/s9.png",
+   "icon": "saoworld:textures/ug.png",
    "iconItem": "saoworld:ressources/fer",
    "name": "Mineral de hierro",
    "tool": "PICKAXE",
@@ -1447,7 +1842,7 @@
    "drops": [
     "saoworld:ressources/or"
    ],
-   "icon": "saoworld:textures/u1.png",
+   "icon": "saoworld:textures/we.png",
    "iconItem": "saoworld:ressources/or",
    "name": "Mineral de oro",
    "tool": "PICKAXE",
@@ -1458,7 +1853,7 @@
    "drops": [
     "saoworld:ressources/platine"
    ],
-   "icon": "saoworld:textures/uv.png",
+   "icon": "saoworld:textures/x8.png",
    "iconItem": "saoworld:ressources/platine",
    "name": "Mineral de platino",
    "tool": "PICKAXE",
@@ -1469,7 +1864,7 @@
    "drops": [
     "saoworld:ressources/sel"
    ],
-   "icon": "saoworld:textures/vo.png",
+   "icon": "saoworld:textures/y7.png",
    "iconItem": "saoworld:ressources/sel",
    "name": "Mineral de sal",
    "tool": "PICKAXE",
@@ -1480,7 +1875,7 @@
    "drops": [
     "saoworld:ressources/titane"
    ],
-   "icon": "saoworld:textures/w0.png",
+   "icon": "saoworld:textures/yl.png",
    "iconItem": "saoworld:ressources/titane",
    "name": "Mineral de titanio",
    "tool": "PICKAXE",
@@ -1491,7 +1886,7 @@
    "drops": [
     "saoworld:ressources/tungstene"
    ],
-   "icon": "saoworld:textures/w3.png",
+   "icon": "saoworld:textures/yo.png",
    "iconItem": "saoworld:ressources/tungstene",
    "name": "Mineral de tungsteno",
    "tool": "PICKAXE",
@@ -1504,7 +1899,7 @@
     "saoworld:ressources/corne_minotaure",
     "saoworld:ressources/cuir_minotaure"
    ],
-   "icon": "saoworld:textures/pf.png",
+   "icon": "saoworld:textures/rl.png",
    "iconItem": "saoworld:ressources/anneau_nasal_minotaure",
    "name": "Minotauro",
    "tool": "SWORD",
@@ -1565,11 +1960,17 @@
     "saoworld:ressources/gigot_mouton",
     "saoworld:ressources/laine_mouton"
    ],
-   "icon": "saoworld:textures/qx.png",
+   "icon": "saoworld:textures/t5.png",
    "iconItem": "saoworld:ressources/corne_mouton",
    "name": "Oveja",
    "tool": "SWORD",
    "type": "MOB"
+  },
+  "mouton_particle": {
+   "category": "ignore",
+   "name": "Mouton particle",
+   "tool": "NONE",
+   "type": "IGNORE"
   },
   "nepenthes": {
    "category": "mob",
@@ -1577,11 +1978,29 @@
     "saoworld:ressources/feuille_carnivore",
     "saoworld:ressources/graine_nepenthes"
    ],
-   "icon": "saoworld:textures/sv.png",
+   "icon": "saoworld:textures/v5.png",
    "iconItem": "saoworld:ressources/graine_nepenthes",
    "name": "Nepenthes",
    "tool": "SWORD",
    "type": "MOB"
+  },
+  "nepenthes_nomme": {
+   "category": "mob",
+   "drops": [
+    "saoworld:ressources/feuille_carnivore",
+    "saoworld:ressources/graine_nepenthes"
+   ],
+   "icon": "saoworld:textures/v5.png",
+   "iconItem": "saoworld:ressources/graine_nepenthes",
+   "name": "Nepenthes (con nombre)",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "nepenthes_nomme_particle": {
+   "category": "ignore",
+   "name": "Nepenthes nomme particle",
+   "tool": "NONE",
+   "type": "IGNORE"
   },
   "nepenthes_particle": {
    "category": "ignore",
@@ -1600,6 +2019,20 @@
    "icon": "noel:textures/1w.png",
    "iconItem": "noel:ressources/cle_nicholas",
    "name": "Nicholas",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "nicholas_cristal_pilier": {
+   "category": "mob",
+   "drops": [
+    "saoworld:ressources/cristal_soin",
+    "saoworld:ressources/cristal_soin_mineur",
+    "saoworld:ressources/cristal_teleportation",
+    "saoworld:ressources/cristal_ver"
+   ],
+   "icon": "noel:textures/1w.png",
+   "iconItem": "noel:ressources/cle_nicholas",
+   "name": "Pilar de cristal de Nicholas",
    "tool": "SWORD",
    "type": "MOB"
   },
@@ -1686,7 +2119,7 @@
    "drops": [
     "saoworld:ressources/ortie"
    ],
-   "icon": "saoworld:textures/u4.png",
+   "icon": "saoworld:textures/wh.png",
    "iconItem": "saoworld:ressources/ortie",
    "name": "Ortiga",
    "tool": "SHEARS",
@@ -1694,6 +2127,11 @@
   },
   "oseille": {
    "category": "herb",
+   "drops": [
+    "saoworld:ressources/oseille"
+   ],
+   "icon": "saoworld:textures/wi.png",
+   "iconItem": "saoworld:ressources/oseille",
    "name": "Acedera",
    "tool": "SHEARS",
    "type": "RESOURCE"
@@ -1758,6 +2196,30 @@
    "tool": "NONE",
    "type": "IGNORE"
   },
+  "piranha": {
+   "category": "mob",
+   "name": "Piraña",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "piranha_banc": {
+   "category": "mob",
+   "name": "Banco de pirañas",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "piranha_banc_particle": {
+   "category": "ignore",
+   "name": "Piranha banc particle",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "piranha_particle": {
+   "category": "ignore",
+   "name": "Piranha particle",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
   "plante_carnivore": {
    "category": "mob",
    "drops": [
@@ -1791,8 +2253,19 @@
    "tool": "NONE",
    "type": "IGNORE"
   },
+  "quest_racine_corrompue": {
+   "category": "mob",
+   "name": "Raíz corrompida (misión)",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
   "racines_manioc": {
    "category": "herb",
+   "drops": [
+    "saoworld:ressources/racines_manioc"
+   ],
+   "icon": "saoworld:textures/xu.png",
+   "iconItem": "saoworld:ressources/racines_manioc",
    "name": "Raíces de mandioca",
    "tool": "SHEARS",
    "type": "RESOURCE"
@@ -1826,7 +2299,7 @@
    "drops": [
     "saoworld:ressources/coeur_rootlord"
    ],
-   "icon": "saoworld:textures/qv.png",
+   "icon": "saoworld:textures/t3.png",
    "iconItem": "saoworld:ressources/coeur_rootlord",
    "name": "Rootlord",
    "tool": "SWORD",
@@ -1845,15 +2318,55 @@
     "saoworld:ressources/dent_sanglier",
     "saoworld:ressources/fourrure_sanglier"
    ],
-   "icon": "saoworld:textures/rj.png",
+   "icon": "saoworld:textures/ts.png",
    "iconItem": "saoworld:ressources/defense_sanglier",
    "name": "Jabalí",
    "tool": "SWORD",
    "type": "MOB"
   },
+  "sanglier_nomme": {
+   "category": "mob",
+   "drops": [
+    "saoworld:ressources/defense_sanglier",
+    "saoworld:ressources/dent_sanglier",
+    "saoworld:ressources/fourrure_sanglier"
+   ],
+   "icon": "saoworld:textures/ts.png",
+   "iconItem": "saoworld:ressources/defense_sanglier",
+   "name": "Jabalí (con nombre)",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "sanglier_nomme_particle": {
+   "category": "ignore",
+   "name": "Sanglier nomme particle",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
   "sanglier_particle": {
    "category": "ignore",
    "name": "Sanglier particle",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "sanglier_poil_grise": {
+   "category": "mob",
+   "drops": [
+    "saoworld:ressources/defense_sanglier",
+    "saoworld:ressources/dent_sanglier",
+    "saoworld:ressources/fourrure_sanglier",
+    "saoworld:ressources/poil_araignee",
+    "saoworld:ressources/poil_tarentule"
+   ],
+   "icon": "saoworld:textures/ts.png",
+   "iconItem": "saoworld:ressources/defense_sanglier",
+   "name": "Jabalí de pelo gris",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "sanglier_poil_grise_particle": {
+   "category": "ignore",
+   "name": "Sanglier poil grise particle",
    "tool": "NONE",
    "type": "IGNORE"
   },
@@ -1865,7 +2378,7 @@
     "saoworld:ressources/bois_sapin",
     "saoworld:ressources/buche_sapin"
    ],
-   "icon": "saoworld:textures/pz.png",
+   "icon": "saoworld:textures/s5.png",
    "iconItem": "saoworld:ressources/bois_sapin",
    "name": "Abeto maldito",
    "tool": "SWORD",
@@ -1884,7 +2397,7 @@
     "saoworld:ressources/elytre_scarabee",
     "saoworld:ressources/poussiere_or_scarabee"
    ],
-   "icon": "saoworld:textures/qy.png",
+   "icon": "saoworld:textures/t6.png",
    "iconItem": "saoworld:ressources/corne_scarabee",
    "name": "Escarabajo",
    "tool": "SWORD",
@@ -1985,10 +2498,13 @@
    "drops": [
     "saoworld:ressources/aiguillon_scorpion",
     "saoworld:ressources/carapace_scorpion",
+    "saoworld:ressources/couronne_roi_scorpion",
+    "saoworld:ressources/oeil_roi_scorpion",
     "saoworld:ressources/pince_scorpion",
-    "saoworld:ressources/poche_venin_scorpion"
+    "saoworld:ressources/poche_venin_scorpion",
+    "saoworld:ressources/sang_roi_scorpion"
    ],
-   "icon": "saoworld:textures/p8.png",
+   "icon": "saoworld:textures/re.png",
    "iconItem": "saoworld:ressources/aiguillon_scorpion",
    "name": "Escorpión del desierto",
    "tool": "SWORD",
@@ -2005,10 +2521,13 @@
    "drops": [
     "saoworld:ressources/aiguillon_scorpion",
     "saoworld:ressources/carapace_scorpion",
+    "saoworld:ressources/couronne_roi_scorpion",
+    "saoworld:ressources/oeil_roi_scorpion",
     "saoworld:ressources/pince_scorpion",
-    "saoworld:ressources/poche_venin_scorpion"
+    "saoworld:ressources/poche_venin_scorpion",
+    "saoworld:ressources/sang_roi_scorpion"
    ],
-   "icon": "saoworld:textures/p8.png",
+   "icon": "saoworld:textures/re.png",
    "iconItem": "saoworld:ressources/aiguillon_scorpion",
    "name": "Escorpión negro",
    "tool": "SWORD",
@@ -2025,10 +2544,13 @@
    "drops": [
     "saoworld:ressources/aiguillon_scorpion",
     "saoworld:ressources/carapace_scorpion",
+    "saoworld:ressources/couronne_roi_scorpion",
+    "saoworld:ressources/oeil_roi_scorpion",
     "saoworld:ressources/pince_scorpion",
-    "saoworld:ressources/poche_venin_scorpion"
+    "saoworld:ressources/poche_venin_scorpion",
+    "saoworld:ressources/sang_roi_scorpion"
    ],
-   "icon": "saoworld:textures/p8.png",
+   "icon": "saoworld:textures/re.png",
    "iconItem": "saoworld:ressources/aiguillon_scorpion",
    "name": "Rey escorpión",
    "tool": "SWORD",
@@ -2957,7 +3479,7 @@
     "saoworld:ressources/noyau_slime",
     "saoworld:ressources/noyau_slime_osseux"
    ],
-   "icon": "saoworld:textures/pn.png",
+   "icon": "saoworld:textures/rs.png",
    "iconItem": "saoworld:ressources/bave_slime",
    "name": "Slime",
    "tool": "SWORD",
@@ -2981,6 +3503,29 @@
    "tool": "NONE",
    "type": "IGNORE"
   },
+  "slime_nomme": {
+   "category": "mob",
+   "drops": [
+    "saoworld:ressources/bave_slime",
+    "saoworld:ressources/boule_slime",
+    "saoworld:ressources/boule_slime_osseux",
+    "saoworld:ressources/echantillon_slime",
+    "saoworld:ressources/gelee_slime",
+    "saoworld:ressources/noyau_slime",
+    "saoworld:ressources/noyau_slime_osseux"
+   ],
+   "icon": "saoworld:textures/rs.png",
+   "iconItem": "saoworld:ressources/bave_slime",
+   "name": "Slime (con nombre)",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "slime_nomme_particle": {
+   "category": "ignore",
+   "name": "Slime nomme particle",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
   "slime_osseux": {
    "category": "mob",
    "drops": [
@@ -2992,7 +3537,7 @@
     "saoworld:ressources/noyau_slime",
     "saoworld:ressources/noyau_slime_osseux"
    ],
-   "icon": "saoworld:textures/pn.png",
+   "icon": "saoworld:textures/rs.png",
    "iconItem": "saoworld:ressources/bave_slime",
    "name": "Slime óseo",
    "tool": "SWORD",
@@ -3039,7 +3584,7 @@
     "saoworld:ressources/noyau_slime",
     "saoworld:ressources/noyau_slime_osseux"
    ],
-   "icon": "saoworld:textures/pn.png",
+   "icon": "saoworld:textures/rs.png",
    "iconItem": "saoworld:ressources/bave_slime",
    "name": "Slime real",
    "tool": "SWORD",
@@ -3075,6 +3620,47 @@
    "tool": "NONE",
    "type": "IGNORE"
   },
+  "tarentule": {
+   "category": "mob",
+   "drops": [
+    "saoworld:ressources/croc_tarentule",
+    "saoworld:ressources/oeuf_tarentule",
+    "saoworld:ressources/poil_tarentule",
+    "saoworld:ressources/soie_tarentule"
+   ],
+   "icon": "saoworld:textures/te.png",
+   "iconItem": "saoworld:ressources/croc_tarentule",
+   "name": "Tarántula",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "tarentule_cocon_soie": {
+   "category": "mob",
+   "drops": [
+    "saoworld:ressources/croc_tarentule",
+    "saoworld:ressources/oeuf_tarentule",
+    "saoworld:ressources/poil_tarentule",
+    "saoworld:ressources/soie_araignee",
+    "saoworld:ressources/soie_tarentule"
+   ],
+   "icon": "saoworld:textures/te.png",
+   "iconItem": "saoworld:ressources/croc_tarentule",
+   "name": "Capullo de seda de tarántula",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "tarentule_cocon_soie_particle": {
+   "category": "ignore",
+   "name": "Tarentule cocon soie particle",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "tarentule_particle": {
+   "category": "ignore",
+   "name": "Tarentule particle",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
   "taureau": {
    "category": "mob",
    "drops": [
@@ -3082,7 +3668,7 @@
     "saoworld:ressources/cuir_taureau",
     "saoworld:ressources/sabot_taureau"
    ],
-   "icon": "saoworld:textures/qz.png",
+   "icon": "saoworld:textures/t7.png",
    "iconItem": "saoworld:ressources/corne_taureau",
    "name": "Toro",
    "tool": "SWORD",
@@ -3148,6 +3734,18 @@
    "tool": "NONE",
    "type": "IGNORE"
   },
+  "toucan": {
+   "category": "mob",
+   "name": "Tucán",
+   "tool": "SWORD",
+   "type": "MOB"
+  },
+  "toucan_particle": {
+   "category": "ignore",
+   "name": "Toucan particle",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
   "traineau_noel": {
    "category": "ignore",
    "name": "Traineau noel",
@@ -3159,7 +3757,7 @@
    "drops": [
     "saoworld:ressources/trefle"
    ],
-   "icon": "saoworld:textures/w1.png",
+   "icon": "saoworld:textures/ym.png",
    "iconItem": "saoworld:ressources/trefle",
    "name": "Trébol",
    "tool": "SHEARS",
@@ -3172,7 +3770,7 @@
     "saoworld:ressources/croc_ver",
     "saoworld:ressources/plaque_ver"
    ],
-   "icon": "saoworld:textures/r3.png",
+   "icon": "saoworld:textures/tc.png",
    "iconItem": "saoworld:ressources/cristal_ver",
    "name": "Gusano de cúmulo",
    "tool": "SWORD",
@@ -3185,7 +3783,7 @@
     "saoworld:ressources/croc_ver",
     "saoworld:ressources/plaque_ver"
    ],
-   "icon": "saoworld:textures/r3.png",
+   "icon": "saoworld:textures/tc.png",
    "iconItem": "saoworld:ressources/cristal_ver",
    "name": "Gusano de pico",
    "tool": "SWORD",
@@ -3196,9 +3794,10 @@
    "drops": [
     "saoworld:ressources/cristal_ver",
     "saoworld:ressources/croc_ver",
+    "saoworld:ressources/dorade_sables",
     "saoworld:ressources/plaque_ver"
    ],
-   "icon": "saoworld:textures/r3.png",
+   "icon": "saoworld:textures/tc.png",
    "iconItem": "saoworld:ressources/cristal_ver",
    "name": "Gusano de arena",
    "tool": "SWORD",
@@ -3315,6 +3914,24 @@
   "vfx_assassin_kit_mark_5": {
    "category": "ignore",
    "name": "Vfx assassin kit mark 5",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "vfx_assassin_sangfroid_drain": {
+   "category": "ignore",
+   "name": "Vfx assassin sangfroid drain",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "vfx_assassin_sangfroid_heal": {
+   "category": "ignore",
+   "name": "Vfx assassin sangfroid heal",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "vfx_assassin_sangfroid_strike": {
+   "category": "ignore",
+   "name": "Vfx assassin sangfroid strike",
    "tool": "NONE",
    "type": "IGNORE"
   },
@@ -3444,6 +4061,36 @@
    "tool": "NONE",
    "type": "IGNORE"
   },
+  "vfx_berserker_hurlement_fury": {
+   "category": "ignore",
+   "name": "Vfx berserker hurlement fury",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "vfx_berserker_hurlement_inhale": {
+   "category": "ignore",
+   "name": "Vfx berserker hurlement inhale",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "vfx_berserker_hurlement_maw": {
+   "category": "ignore",
+   "name": "Vfx berserker hurlement maw",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "vfx_berserker_hurlement_pull": {
+   "category": "ignore",
+   "name": "Vfx berserker hurlement pull",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "vfx_berserker_hurlement_wave": {
+   "category": "ignore",
+   "name": "Vfx berserker hurlement wave",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
   "vfx_berserker_v4_clang": {
    "category": "ignore",
    "name": "Vfx berserker v4 clang",
@@ -3564,6 +4211,30 @@
    "tool": "NONE",
    "type": "IGNORE"
   },
+  "vfx_guardian_breche_bash": {
+   "category": "ignore",
+   "name": "Vfx guardian breche bash",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "vfx_guardian_breche_hop": {
+   "category": "ignore",
+   "name": "Vfx guardian breche hop",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "vfx_guardian_breche_impact": {
+   "category": "ignore",
+   "name": "Vfx guardian breche impact",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "vfx_guardian_breche_mark": {
+   "category": "ignore",
+   "name": "Vfx guardian breche mark",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
   "vfx_guardian_v4_absorb": {
    "category": "ignore",
    "name": "Vfx guardian v4 absorb",
@@ -3663,6 +4334,48 @@
   "vfx_rubbles": {
    "category": "ignore",
    "name": "Vfx rubbles",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "vfx_swordsman_flot_burst": {
+   "category": "ignore",
+   "name": "Vfx swordsman flot burst",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "vfx_swordsman_flot_cut": {
+   "category": "ignore",
+   "name": "Vfx swordsman flot cut",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "vfx_swordsman_flot_finisher": {
+   "category": "ignore",
+   "name": "Vfx swordsman flot finisher",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "vfx_swordsman_flot_hit": {
+   "category": "ignore",
+   "name": "Vfx swordsman flot hit",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "vfx_swordsman_flot_star": {
+   "category": "ignore",
+   "name": "Vfx swordsman flot star",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "vfx_swordsman_flot_start": {
+   "category": "ignore",
+   "name": "Vfx swordsman flot start",
+   "tool": "NONE",
+   "type": "IGNORE"
+  },
+  "vfx_swordsman_flot_windup": {
+   "category": "ignore",
+   "name": "Vfx swordsman flot windup",
    "tool": "NONE",
    "type": "IGNORE"
   },
@@ -3777,17 +4490,17 @@
   "zone_de_peche": {
    "category": "fishing",
    "drops": [
-    "saoworld:ressources/perle_gelatineuse",
-    "saoworld:ressources/brochet",
-    "saoworld:ressources/anguille",
     "saoworld:ressources/carpe",
     "saoworld:ressources/poisson_cavernes",
-    "saoworld:ressources/poisson_marais",
-    "saoworld:ressources/vairon",
-    "saoworld:ressources/algues",
     "saoworld:ressources/botte_peche",
+    "saoworld:ressources/anguille",
+    "saoworld:ressources/saumon",
     "saoworld:ressources/truite",
-    "saoworld:ressources/saumon"
+    "saoworld:ressources/poisson_marais",
+    "saoworld:ressources/brochet",
+    "saoworld:ressources/algues",
+    "saoworld:ressources/perle_gelatineuse",
+    "saoworld:ressources/vairon"
    ],
    "name": "Zona de pesca",
    "tool": "FISHING_ROD",
@@ -3796,17 +4509,17 @@
   "zone_peche_delta": {
    "category": "fishing",
    "drops": [
-    "saoworld:ressources/perle_gelatineuse",
-    "saoworld:ressources/brochet",
-    "saoworld:ressources/anguille",
     "saoworld:ressources/carpe",
     "saoworld:ressources/poisson_cavernes",
-    "saoworld:ressources/poisson_marais",
-    "saoworld:ressources/vairon",
-    "saoworld:ressources/algues",
     "saoworld:ressources/botte_peche",
+    "saoworld:ressources/anguille",
+    "saoworld:ressources/saumon",
     "saoworld:ressources/truite",
-    "saoworld:ressources/saumon"
+    "saoworld:ressources/poisson_marais",
+    "saoworld:ressources/brochet",
+    "saoworld:ressources/algues",
+    "saoworld:ressources/perle_gelatineuse",
+    "saoworld:ressources/vairon"
    ],
    "name": "Pesca: delta",
    "tool": "FISHING_ROD",
@@ -3815,17 +4528,17 @@
   "zone_peche_lac_fongique": {
    "category": "fishing",
    "drops": [
-    "saoworld:ressources/perle_gelatineuse",
-    "saoworld:ressources/brochet",
-    "saoworld:ressources/anguille",
     "saoworld:ressources/carpe",
     "saoworld:ressources/poisson_cavernes",
-    "saoworld:ressources/poisson_marais",
-    "saoworld:ressources/vairon",
-    "saoworld:ressources/algues",
     "saoworld:ressources/botte_peche",
+    "saoworld:ressources/anguille",
+    "saoworld:ressources/saumon",
     "saoworld:ressources/truite",
-    "saoworld:ressources/saumon"
+    "saoworld:ressources/poisson_marais",
+    "saoworld:ressources/brochet",
+    "saoworld:ressources/algues",
+    "saoworld:ressources/perle_gelatineuse",
+    "saoworld:ressources/vairon"
    ],
    "name": "Pesca: lago fúngico",
    "tool": "FISHING_ROD",
@@ -3834,17 +4547,17 @@
   "zone_peche_lac_forestier": {
    "category": "fishing",
    "drops": [
-    "saoworld:ressources/perle_gelatineuse",
-    "saoworld:ressources/brochet",
-    "saoworld:ressources/anguille",
     "saoworld:ressources/carpe",
     "saoworld:ressources/poisson_cavernes",
-    "saoworld:ressources/poisson_marais",
-    "saoworld:ressources/vairon",
-    "saoworld:ressources/algues",
     "saoworld:ressources/botte_peche",
+    "saoworld:ressources/anguille",
+    "saoworld:ressources/saumon",
     "saoworld:ressources/truite",
-    "saoworld:ressources/saumon"
+    "saoworld:ressources/poisson_marais",
+    "saoworld:ressources/brochet",
+    "saoworld:ressources/algues",
+    "saoworld:ressources/perle_gelatineuse",
+    "saoworld:ressources/vairon"
    ],
    "name": "Pesca: lago forestal",
    "tool": "FISHING_ROD",
@@ -3853,17 +4566,17 @@
   "zone_peche_lac_grotte": {
    "category": "fishing",
    "drops": [
-    "saoworld:ressources/perle_gelatineuse",
-    "saoworld:ressources/brochet",
-    "saoworld:ressources/anguille",
     "saoworld:ressources/carpe",
     "saoworld:ressources/poisson_cavernes",
-    "saoworld:ressources/poisson_marais",
-    "saoworld:ressources/vairon",
-    "saoworld:ressources/algues",
     "saoworld:ressources/botte_peche",
+    "saoworld:ressources/anguille",
+    "saoworld:ressources/saumon",
     "saoworld:ressources/truite",
-    "saoworld:ressources/saumon"
+    "saoworld:ressources/poisson_marais",
+    "saoworld:ressources/brochet",
+    "saoworld:ressources/algues",
+    "saoworld:ressources/perle_gelatineuse",
+    "saoworld:ressources/vairon"
    ],
    "name": "Pesca: lago de cueva",
    "tool": "FISHING_ROD",
@@ -3872,17 +4585,17 @@
   "zone_peche_littoral": {
    "category": "fishing",
    "drops": [
-    "saoworld:ressources/perle_gelatineuse",
-    "saoworld:ressources/brochet",
-    "saoworld:ressources/anguille",
     "saoworld:ressources/carpe",
     "saoworld:ressources/poisson_cavernes",
-    "saoworld:ressources/poisson_marais",
-    "saoworld:ressources/vairon",
-    "saoworld:ressources/algues",
     "saoworld:ressources/botte_peche",
+    "saoworld:ressources/anguille",
+    "saoworld:ressources/saumon",
     "saoworld:ressources/truite",
-    "saoworld:ressources/saumon"
+    "saoworld:ressources/poisson_marais",
+    "saoworld:ressources/brochet",
+    "saoworld:ressources/algues",
+    "saoworld:ressources/perle_gelatineuse",
+    "saoworld:ressources/vairon"
    ],
    "name": "Pesca: litoral",
    "tool": "FISHING_ROD",
