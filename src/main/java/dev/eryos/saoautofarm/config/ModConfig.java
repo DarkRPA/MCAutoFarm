@@ -77,6 +77,11 @@ public final class ModConfig {
 	public boolean useSkills = true;
 	/** Ticks mínimos entre dos pulsaciones de teclas de skill (sólo para no pulsar dos en el mismo instante). */
 	public int skillCastIntervalTicks = 4;
+	/**
+	 * Grupo de la recarga global del arma que envía el servidor tras cada golpe o skill (SAOWorld:
+	 * saoworld:weapon_attack). Golpes y skills esperan a que acabe; sirve también para confirmar skills lanzadas.
+	 */
+	public String weaponCooldownGroup = "saoworld:weapon_attack";
 	/** Ticks tras una pulsación rechazada (skill aún en recarga) antes de volver a probar. */
 	public int skillRetryTicks = 4;
 	/**

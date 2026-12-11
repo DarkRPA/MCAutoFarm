@@ -7,9 +7,8 @@ import dev.eryos.saoautofarm.config.ModConfig;
 import dev.eryos.saoautofarm.debug.ServerFeedbackLog;
 import dev.eryos.saoautofarm.detect.EntityScanner;
 import dev.eryos.saoautofarm.util.Items2;
+import dev.eryos.saoautofarm.util.Latency;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
@@ -25,7 +24,8 @@ import net.minecraft.world.item.ItemStack;
  *   <li>Si el servidor no devuelve la selección a la espada, se le reenvía el slot del arma.</li>
  *   <li>Cuándo pulsar cada tecla lo decide {@link SkillScheduler}. Un lanzamiento se confirma al aparecer junto al
  *   jugador un modelo de ModelEngine de efecto (los efectos de las skills, p.ej. {@code crazy_cutting}, son
- *   modelos que el catálogo clasifica como IGNORE) o un paquete de recarga; así se aprende la recarga real de cada
+ *   modelos que el catálogo clasifica como IGNORE) o la recarga del arma que inicia el servidor al lanzarla
+ *   ({@link WeaponCooldownGate}); así se aprende la recarga real de cada
  *   tecla y una pulsación rechazada se reintenta enseguida.</li>
  * </ul>
  * Nota: la tecla cuyo slot está seleccionado (el arma) no lanza nada (como en vanilla).
@@ -37,11 +37,11 @@ public final class SkillCaster {
 	private static final int SERVER_PROCESSING_TICKS = 2;
 	private static final int MIN_CONFIRMATION_WINDOW_TICKS = 8;
 	private static final int MAX_CONFIRMATION_WINDOW_TICKS = 40;
-	private static final int MILLIS_PER_TICK = 50;
 
 	private final ModConfig cfg;
 	private final EntityCatalog catalog;
 	private final SkillScheduler scheduler;
+	private final WeaponCooldownGate weaponCooldown;
 	private String weaponKey;
 
 	/** Slot del arma que hay que reenviar si el servidor no devuelve la selección tras pulsar una tecla. */
@@ -51,9 +51,13 @@ public final class SkillCaster {
 	private int effectBaselineEntityId;
 	private int casts, confirmations, restores;
 
-	public SkillCaster(ModConfig cfg, EntityCatalog catalog) {
+	/**
+	 * @param weaponCooldown Recarga global del arma: no se pulsa ninguna skill mientras dura (el servidor la ignoraría)
+	 */
+	public SkillCaster(ModConfig cfg, EntityCatalog catalog, WeaponCooldownGate weaponCooldown) {
 		this.cfg = cfg;
 		this.catalog = catalog;
+		this.weaponCooldown = weaponCooldown;
 		this.scheduler = new SkillScheduler(new SkillScheduler.Settings(cfg.skillCastIntervalTicks, cfg.skillRetryTicks,
 				cfg.skillDefaultCooldownTicks, cfg.skillCooldownTicks));
 	}
@@ -65,7 +69,7 @@ public final class SkillCaster {
 	 * @return true si se ha pulsado una tecla de skill
 	 */
 	public boolean tryCast(Minecraft mc, long tick) {
-		if (!cfg.useSkills || mc.getConnection() == null) return false;
+		if (!cfg.useSkills || mc.getConnection() == null || !weaponCooldown.ready(tick)) return false;
 		forgetLearningIfWeaponChanged(mc);
 		int selected = mc.player.getInventory().getSelectedSlot();
 		int key = scheduler.chooseKey(tick, castableKeys(mc, selected));
@@ -100,8 +104,9 @@ public final class SkillCaster {
 		effectBaselineEntityId = highestEntityId(mc);
 		mc.getConnection().send(new ServerboundSetCarriedItemPacket(key));
 		scheduler.onPressed(key, tick);
+		weaponCooldown.onAction(WeaponCooldownGate.Action.SKILL, tick, Latency.roundTripTicks(mc));
 		weaponSlotToRestore = weaponSlot;
-		restoreCheckTick = tick + latencyTicks(mc) + SERVER_PROCESSING_TICKS;
+		restoreCheckTick = tick + Latency.roundTripTicks(mc) + SERVER_PROCESSING_TICKS;
 		casts++;
 		ServerFeedbackLog.add("skill", "tecla " + (key + 1) + " pulsada");
 	}
@@ -134,12 +139,13 @@ public final class SkillCaster {
 	}
 
 	/**
-	 * Paquete de recarga de item recibido: si hay una pulsación pendiente, confirma el lanzamiento.
+	 * El servidor ha iniciado la recarga del arma en respuesta a la última pulsación de skill: se lanzó.
+	 * (Las recargas provocadas por golpes básicos o las de 0 ticks, que marcan el final, no llegan aquí.)
 	 * @param tick Tick actual del bot
 	 */
-	public void onCooldownPacket(Minecraft mc, long tick) {
+	public void onCastConfirmedByServer(Minecraft mc, long tick) {
 		if (!scheduler.hasPendingPress()) return;
-		confirmCast(mc, tick, "paquete de recarga");
+		confirmCast(mc, tick, "recarga del arma");
 	}
 
 	/** Busca modelos de efecto nuevos junto al jugador desde la última pulsación. */
@@ -164,7 +170,7 @@ public final class SkillCaster {
 	}
 
 	private void confirmCast(Minecraft mc, long tick, String evidence) {
-		int key = scheduler.onCastConfirmed(tick, latencyTicks(mc) + SERVER_PROCESSING_TICKS);
+		int key = scheduler.onCastConfirmed(tick, Latency.roundTripTicks(mc) + SERVER_PROCESSING_TICKS);
 		if (key == SkillScheduler.NO_KEY) return;
 		confirmations++;
 		int learned = scheduler.learnedCooldown(key);
@@ -172,17 +178,9 @@ public final class SkillCaster {
 				+ (learned > 0 ? ", recarga ≤ " + learned + " ticks" : ""));
 	}
 
-	/** Latencia de ida y vuelta con el servidor, en ticks. */
-	private static int latencyTicks(Minecraft mc) {
-		ClientPacketListener connection = mc.getConnection();
-		if (connection == null || mc.player == null) return 0;
-		PlayerInfo info = connection.getPlayerInfo(mc.player.getUUID());
-		return info == null ? 0 : Math.max(0, info.getLatency()) / MILLIS_PER_TICK;
-	}
-
 	/** Plazo para ver el efecto de una pulsación: dos latencias más el procesado del servidor. */
 	private static int confirmationWindowTicks(Minecraft mc) {
-		int window = 2 * latencyTicks(mc) + SERVER_PROCESSING_TICKS + MIN_CONFIRMATION_WINDOW_TICKS;
+		int window = 2 * Latency.roundTripTicks(mc) + SERVER_PROCESSING_TICKS + MIN_CONFIRMATION_WINDOW_TICKS;
 		return Math.min(MAX_CONFIRMATION_WINDOW_TICKS, window);
 	}
 
@@ -194,7 +192,7 @@ public final class SkillCaster {
 
 	/** Estado de las skills, para el dump. */
 	public String describe() {
-		return "skillsPulsadas=" + casts + " confirmadas=" + confirmations + " slotReenviado=" + restores
+		return weaponCooldown.describe() + " skillsPulsadas=" + casts + " confirmadas=" + confirmations + " slotReenviado=" + restores
 				+ " teclas=[" + scheduler.describe() + "]";
 	}
 }

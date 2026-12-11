@@ -50,8 +50,9 @@ Al farmear un spot el bot va al punto, ataca/recolecta los objetivos de ese spot
   las teclas 1-9 de `skillSlots` en cuanto cada una está lista. La recarga real de cada tecla se aprende sola: un
   lanzamiento se confirma al aparecer el efecto visual de la skill junto al jugador; una pulsación sin efecto se
   reintenta a los `skillRetryTicks` en lugar de esperar otra recarga. Las teclas sin efecto visible se repiten cada
-  `skillDefaultCooldownTicks`; `skillCooldownTicks` (9 valores, 0 = aprender) fija la recarga a mano. El ataque
-  básico se lanza en el tick de carga óptima en cuanto el objetivo está bajo la mira. `useSkills: false` desactiva
+  `skillDefaultCooldownTicks`; `skillCooldownTicks` (9 valores, 0 = aprender) fija la recarga a mano. Golpes y skills
+  respetan la recarga global del arma que envía el servidor (`weaponCooldownGroup`, 0,33 s con la espada larga):
+  se actúa justo cuando acaba, compensando la latencia, y la recarga confirma qué skills se lanzaron. `useSkills: false` desactiva
   las skills. La tecla del slot del arma no lanza nada. `/saf dump` muestra el estado de cada tecla y las
   respuestas del servidor.
 - Vida < 25 % → sale del modo combate y huye; espera a tener el 100 % y vuelve al farmeo.

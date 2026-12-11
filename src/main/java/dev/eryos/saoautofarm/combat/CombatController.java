@@ -11,6 +11,7 @@ import dev.eryos.saoautofarm.drops.DropLearner;
 import dev.eryos.saoautofarm.path.PathExecutor;
 import dev.eryos.saoautofarm.path.WorldGrid;
 import dev.eryos.saoautofarm.util.Items2;
+import dev.eryos.saoautofarm.util.Latency;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
@@ -80,6 +81,8 @@ public final class CombatController {
 	private Vec3 threatPos;
 	private long lastDamageTick = -100000, lastSeenTargetTick, tick;
 	private final SkillCaster skills;
+	/** Recarga global del arma del servidor: limita golpes y skills. */
+	private final WeaponCooldownGate weaponCooldown = new WeaponCooldownGate();
 	/** true si el último engage vino de un ataque recibido (defensa) y no del farmeo. */
 	private boolean defensive;
 	private String status = "";
@@ -115,16 +118,24 @@ public final class CombatController {
 		this.scanner = scanner;
 		this.learner = learner;
 		this.threats = threats;
-		this.skills = new SkillCaster(cfg, scanner.catalog());
+		this.skills = new SkillCaster(cfg, scanner.catalog(), weaponCooldown);
 	}
 
 	public SkillCaster skills() {
 		return skills;
 	}
 
-	/** Paquete de recarga de item recibido del servidor (posible confirmación de la skill recién lanzada). */
-	public void onCooldownPacket(Minecraft mc) {
-		skills.onCooldownPacket(mc, tick);
+	/**
+	 * Recarga de item recibida del servidor. Sólo interesa la del arma ({@link ModConfig#weaponCooldownGroup}) con
+	 * duración &gt; 0 (la de 0 ticks marca el final): fija cuándo se puede volver a actuar y, si la provocó una
+	 * pulsación de skill, confirma que se lanzó.
+	 * @param group Grupo de recarga
+	 * @param durationTicks Duración en ticks
+	 */
+	public void onCooldownPacket(Minecraft mc, String group, int durationTicks) {
+		if (durationTicks <= 0 || !group.equals(cfg.weaponCooldownGroup)) return;
+		WeaponCooldownGate.Action cause = weaponCooldown.onCooldownStarted(tick, durationTicks, Latency.roundTripTicks(mc));
+		if (cause == WeaponCooldownGate.Action.SKILL) skills.onCastConfirmedByServer(mc, tick);
 	}
 
 	/** El servidor ha fijado el slot seleccionado (tras pulsar una tecla de skill devuelve el arma). */
@@ -339,11 +350,22 @@ public final class CombatController {
 			registerHit();
 			return;
 		}
-		// golpe básico en el tick de carga óptima, en cuanto el objetivo está bajo la mira (sin esperar a centrarlo)
-		if (cfg.basicAttack && AttackTiming.ready(mc.player) && aimedAtTarget(mc, err)) {
+		// golpe básico en cuanto acaba la recarga del arma del servidor (si el servidor no la usa, en el tick de carga
+		// vanilla óptima) y el objetivo está bajo la mira, sin esperar a centrarlo
+		if (cfg.basicAttack && basicAttackReady(mc) && aimedAtTarget(mc, err)) {
 			Actions.clickAttack(mc);
+			weaponCooldown.onAction(WeaponCooldownGate.Action.BASIC_ATTACK, tick, Latency.roundTripTicks(mc));
 			registerHit();
 		}
+	}
+
+	/**
+	 * ¿Toca golpear? SAOWorld limita los golpes con su propia recarga del arma (0,33 s con la espada larga, mucho menos
+	 * que la carga vanilla): si el servidor la envía se usa ésa; si no, la carga vanilla óptima.
+	 */
+	private boolean basicAttackReady(Minecraft mc) {
+		if (weaponCooldown.serverCooldownSeen()) return weaponCooldown.ready(tick);
+		return AttackTiming.ready(mc.player);
 	}
 
 	/**

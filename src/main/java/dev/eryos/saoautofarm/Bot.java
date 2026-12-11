@@ -156,9 +156,13 @@ public final class Bot implements PlanContext {
 		combat.onDamaged(mc, cause);
 	}
 
-	/** Recarga de item recibida del servidor (puede confirmar una skill recién lanzada). */
-	public void onCooldownPacket() {
-		if (ready()) combat.onCooldownPacket(Minecraft.getInstance());
+	/**
+	 * Recarga de item recibida del servidor (la del arma limita golpes y skills y confirma las skills lanzadas).
+	 * @param group Grupo de recarga
+	 * @param durationTicks Duración en ticks (0 = fin de la recarga)
+	 */
+	public void onCooldownPacket(String group, int durationTicks) {
+		if (ready()) combat.onCooldownPacket(Minecraft.getInstance(), group, durationTicks);
 	}
 
 	/** El servidor ha fijado el slot seleccionado del hotbar. */

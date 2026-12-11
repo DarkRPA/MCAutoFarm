@@ -166,7 +166,7 @@ public final class Commands {
 		if (bot.ready()) out.append("modoCombateSegunBot=").append(bot.combat().inCombatMode(mc)).append('\n');
 		// pistas para detectar el modo combate: componentes del item en mano, mano secundaria y efectos
 		String held = p.getMainHandItem().getComponents().toString();
-		out.append("itemEnMano=").append(held.length() > 600 ? held.substring(0, 600) + "…" : held).append('\n');
+		out.append("itemEnMano=").append(held).append('\n'); // completo: los datos del plugin de items están al final
 		out.append("manoSecundaria=").append(p.getOffhandItem().isEmpty() ? "-" : dev.eryos.saoautofarm.util.Items2.key(p.getOffhandItem())).append('\n');
 		StringBuilder effects = new StringBuilder();
 		for (var effect : p.getActiveEffects()) effects.append(effect.getEffect().getRegisteredName()).append(' ');

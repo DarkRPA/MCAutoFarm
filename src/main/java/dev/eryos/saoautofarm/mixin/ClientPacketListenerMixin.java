@@ -47,6 +47,6 @@ public abstract class ClientPacketListenerMixin {
 	@Inject(method = "handleItemCooldown", at = @At("TAIL"))
 	private void saf$onCooldown(ClientboundCooldownPacket packet, CallbackInfo ci) {
 		ServerFeedbackLog.add("recarga", packet.cooldownGroup() + " " + packet.duration() + " ticks");
-		Bot.get().onCooldownPacket();
+		Bot.get().onCooldownPacket(packet.cooldownGroup().toString(), packet.duration());
 	}
 }

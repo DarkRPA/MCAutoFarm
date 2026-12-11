@@ -204,6 +204,22 @@ Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
       paquete (sólo trae `saoworld_flora`) → id; en el juego prevalece el nombre real visto en el inventario.
     - Tests: `PackCatalogBuilderTest` (zip sintético).
 
+23. **Recarga global del arma** (dump real 11-12, `combat/WeaponCooldownGate`, `WeaponCooldownGateTest`): el
+    servidor SÍ envía recargas: tras cada golpe o skill lanzada llega `saoworld:weapon_attack 6 ticks` (≈ ping
+    después) y al acabar `… 0 ticks`. El arma trae en `custom_data` `saoitems:abilities = ATTACK_EPEE_LONGUE,
+    LEFT_CLICK, 0.33, 0.4` (golpe cada 0,33 s, 0,4 de stamina). Errores de la versión anterior:
+    - Cualquier paquete de recarga confirmaba la skill pendiente (también el de 0 ticks y los de golpes básicos) →
+      recargas aprendidas absurdas (`101-707t`). Ahora sólo confirma una recarga del grupo
+      `weaponCooldownGroup` con duración > 0 cuya causa sea una pulsación de skill.
+    - Se pulsaban skills cada 4 ticks dentro de la recarga del arma → el servidor las ignoraba.
+    - El golpe básico esperaba la carga vanilla (~12,5 ticks) en vez de los ~6 del servidor.
+    La puerta: tras cada acción espera la respuesta (ping + 2 ticks); con recarga, lista en
+    llegada + duración − ping + 1 (la acción llega al servidor justo al acabar). Skills y golpes esperan a la
+    puerta; si el servidor nunca envía la recarga (otro servidor), no limita y el golpe usa `AttackTiming`.
+    - `/saf dump` ya no recorta `itemEnMano` (para ver todos los datos `saoitems:` del arma).
+    - Sin verificar: si la carga vanilla afecta al daño en SAOWorld (si los golpes cada 6 ticks hicieran menos daño,
+      habría que volver a `AttackTiming`). La stamina (0,4 por golpe) no se controla.
+
 ## Pendiente
 - **Skills:** pedir un `/saf dump` tras una pelea: comprobar en "Respuestas del servidor" que aparecen líneas
   "tecla N lanzada (efecto <modelo>)" y que las recargas aprendidas tienen sentido. Si no aparecen efectos, buscar
