@@ -61,7 +61,7 @@ public final class ServerPackCatalogUpdater {
 		@Override
 		public void run() {
 			JsonArray sourcePacks = sourcePackIds(packFiles);
-			if (sourcePacks.equals(previousSourcePacks(outputFile))) return; // mismo paquete: ya está al día
+			if (upToDate(outputFile, sourcePacks)) return; // mismo paquete y mismas reglas: ya está al día
 			try {
 				long start = System.currentTimeMillis();
 				JsonObject catalog = new PackCatalogBuilder(EntityCatalog.spanishNames()).build(packFiles);
@@ -101,13 +101,16 @@ public final class ServerPackCatalogUpdater {
 		return array;
 	}
 
-	private static JsonElement previousSourcePacks(Path catalogFile) {
-		if (!Files.isRegularFile(catalogFile)) return null;
+	/** ¿El catálogo guardado se generó con estos mismos paquetes y con las reglas actuales del generador? */
+	private static boolean upToDate(Path catalogFile, JsonArray sourcePacks) {
+		if (!Files.isRegularFile(catalogFile)) return false;
 		try (Reader reader = Files.newBufferedReader(catalogFile, StandardCharsets.UTF_8)) {
 			JsonObject previous = JsonParser.parseReader(reader).getAsJsonObject();
-			return previous.get(SOURCE_PACKS_KEY);
+			JsonElement rulesVersion = previous.get("rulesVersion");
+			boolean sameRules = rulesVersion != null && rulesVersion.getAsInt() == PackCatalogBuilder.RULES_VERSION;
+			return sameRules && sourcePacks.equals(previous.get(SOURCE_PACKS_KEY));
 		} catch (IOException | RuntimeException unreadable) {
-			return null;
+			return false;
 		}
 	}
 

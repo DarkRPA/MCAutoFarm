@@ -902,7 +902,7 @@
    "type": "IGNORE"
   },
   "bonhomme_corrompu": {
-   "category": "boss",
+   "category": "mob",
    "name": "Muñeco de nieve corrupto",
    "tool": "SWORD",
    "type": "MOB"

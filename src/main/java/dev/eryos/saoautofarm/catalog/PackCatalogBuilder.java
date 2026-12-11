@@ -65,8 +65,14 @@ public final class PackCatalogBuilder {
 					+ "|fleur_bleue|jeune_cactus|nepenthes|plante_carnivore)$"), "SHEARS", "herb"));
 	/** Plantas que coinciden con la regla de hierbas pero son mobs. */
 	private static final Set<String> PLANT_MOBS = Set.of("nepenthes", "plante_carnivore");
+	/**
+	 * Jefes (el farmeo sólo los elige si no hay otra cosa). {@code bonhomme_corrompu} NO lo es: aparece en grupo
+	 * como un mob normal y marcarlo como jefe hacía que nunca se eligiera (dump 11-12 13:04).
+	 */
 	private static final Set<String> BOSSES = Set.of("boss_illfang", "boss_axe", "asterius", "nicholas", "rootlord",
-			"demon_knight", "minotaure", "scorpion_roi", "slime_royal", "gobelin_chef", "sapin_maudit", "bonhomme_corrompu");
+			"demon_knight", "minotaure", "scorpion_roi", "slime_royal", "gobelin_chef", "sapin_maudit");
+	/** Versión de las reglas del generador: si cambia, el catálogo del servidor guardado se regenera. */
+	public static final int RULES_VERSION = 2;
 
 	// ---------------------------------------------------------------- drops estimados (como extract_pack.py)
 	/** Prefijos de items fabricados/cocinados: no los suelta nadie directamente. */
@@ -230,6 +236,7 @@ public final class PackCatalogBuilder {
 
 		JsonObject catalog = new JsonObject();
 		catalog.addProperty("version", 1);
+		catalog.addProperty("rulesVersion", RULES_VERSION);
 		catalog.add("models", models);
 		catalog.add("items", items);
 		catalog.add("itemNames", itemNames);

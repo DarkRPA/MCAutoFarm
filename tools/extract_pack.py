@@ -62,7 +62,7 @@ RESOURCE_RULES = [  # (regex, herramienta, categoría)
      r"|nepenthes|plante_carnivore)$", "SHEARS", "herb"),
 ]
 BOSS = {"boss_illfang", "boss_axe", "asterius", "nicholas", "rootlord", "demon_knight", "minotaure",
-        "scorpion_roi", "slime_royal", "gobelin_chef", "sapin_maudit", "bonhomme_corrompu"}
+        "scorpion_roi", "slime_royal", "gobelin_chef", "sapin_maudit"}  # bonhomme_corrompu no es jefe: va en grupo
 
 
 def classify(model):

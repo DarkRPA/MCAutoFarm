@@ -228,6 +228,15 @@ Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
     (`playerNode` vs `floor(goal.y)`) y el A* usa el mismo margen (`setGoalMaxLevelDifference`, vía `Request`).
     Test: `SnowPathfindingTest.entityOnALedgeIsOnlyReachedAtItsHeight`.
 
+25. **Un tipo de mob nunca elegido** (dump 11-12 13:04, `bonhomme_corrompu`: 0 muertes). Dos causas:
+    - El generador del catálogo lo marcaba como jefe (+1000 de penalización en `pickTarget`): sólo se elegía si
+      no había otro mob. Quitado de `BOSSES` (Java y Python) y del `catalog.json`. El catálogo del servidor
+      guardado lleva `rulesVersion` (`PackCatalogBuilder.RULES_VERSION` = 2): si cambian las reglas se regenera
+      al entrar aunque el paquete sea el mismo.
+    - `wouldWin` usaba `ticksToKill` = 100 por defecto para un mob nunca matado; con 4,2 de daño cada 24 ticks
+      la pelea salía perdida → se evitaba siempre y nunca se aprendía. `MobKnowledge.profileForEstimate` supone
+      el tiempo medio de los tipos ya matados (sin modificar lo aprendido). Test: `MobKnowledgeEstimateTest`.
+
 ## Pendiente
 - **Skills:** pedir un `/saf dump` tras una pelea: comprobar en "Respuestas del servidor" que aparecen líneas
   "tecla N lanzada (efecto <modelo>)" y que las recargas aprendidas tienen sentido. Si no aparecen efectos, buscar

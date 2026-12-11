@@ -46,6 +46,24 @@ public final class MobProfile {
 		speedSamples++;
 	}
 
+	/**
+	 * Copia del perfil con otro tiempo para matarlo (para estimar con un valor supuesto sin tocar lo aprendido).
+	 * @param assumedTicksToKill Ticks supuestos para matarlo
+	 */
+	public MobProfile withTicksToKill(double assumedTicksToKill) {
+		MobProfile copy = new MobProfile();
+		copy.damagePerHit = damagePerHit;
+		copy.attackIntervalTicks = attackIntervalTicks;
+		copy.attackRange = attackRange;
+		copy.moveSpeed = moveSpeed;
+		copy.ticksToKill = assumedTicksToKill;
+		copy.hitsReceived = hitsReceived;
+		copy.intervalsMeasured = intervalsMeasured;
+		copy.speedSamples = speedSamples;
+		copy.kills = kills;
+		return copy;
+	}
+
 	public void recordKill(double ticks) {
 		ticksToKill = kills == 0 ? ticks : blend(ticksToKill, ticks);
 		kills++;

@@ -192,7 +192,7 @@ public final class ThreatAssessor {
 			double distance = mob.distanceTo(me);
 			if (distance > RELEVANT_RADIUS && mob != target) continue;
 			if (mob != target && !hasAggro(mob, tick)) continue;
-			MobProfile profile = knowledge.profile(mob.model());
+			MobProfile profile = knowledge.profileForEstimate(mob.model());
 			threats.add(new FightEstimator.Threat(mob.model(), profile, distance, mob == target, mob == target ? engagedTicks : 0));
 		}
 		return FightEstimator.estimate(threats, mc.player.getHealth(), mc.player.getMaxHealth(), reserveRatio, safetyFactor);

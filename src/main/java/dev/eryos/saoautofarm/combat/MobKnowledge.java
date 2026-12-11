@@ -55,6 +55,32 @@ public final class MobKnowledge {
 		return profile;
 	}
 
+	/**
+	 * Perfil para estimar una pelea. Si aún no se ha matado ninguno de este tipo, su tiempo para matarlo es
+	 * desconocido: en lugar del valor por defecto (100 ticks, muy pesimista) se supone el tiempo medio de los mobs
+	 * que sí se han matado. Si no, un mob que pega fuerte nunca se elegía, nunca se mataba y nunca se aprendía que
+	 * muere rápido (bonhomme_corrompu: 4,2 de daño, 0 muertes).
+	 * @param model Modelo del mob
+	 */
+	public MobProfile profileForEstimate(String model) {
+		MobProfile profile = profile(model);
+		if (profile.kills > 0) return profile;
+		double typical = typicalTicksToKill();
+		return typical > 0 ? profile.withTicksToKill(typical) : profile;
+	}
+
+	/** Tiempo medio para matar a los tipos de mob que ya se han matado alguna vez; 0 si no hay ninguno. */
+	public double typicalTicksToKill() {
+		double total = 0;
+		int known = 0;
+		for (MobProfile profile : profiles.values()) {
+			if (profile.kills == 0) continue;
+			total += profile.ticksToKill;
+			known++;
+		}
+		return known == 0 ? 0 : total / known;
+	}
+
 	public Map<String, MobProfile> all() {
 		return profiles;
 	}
