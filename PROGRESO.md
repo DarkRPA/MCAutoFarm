@@ -320,6 +320,11 @@ Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
     `targetDescentWeight` (1), con la altura de los pies del objetivo (`box().minY`). Ambos en ajustes → Farmeo.
     La prioridad por item (punto 29) sigue mandando por encima.
 
+37. **Versión 0.2.0** (puntos 19-36): `gradle.properties` version=0.2.0, `CHANGELOG.md`, descripción para la
+    página del mod en `docs/DESCRIPCION.md`, portada `docs/portada.png` e icono `assets/saoautofarm/icon.png`
+    (declarado en fabric.mod.json), ambos generados con `tools/generate_cover.py <versión>` (PIL + fuentes Inter
+    del sistema; diseño original, sin logos de terceros). Tag git local `v0.2.0`.
+
 ## Pendiente
 - **Skills:** pedir un `/saf dump` tras una pelea: comprobar en "Respuestas del servidor" que aparecen líneas
   "tecla N lanzada (efecto <modelo>)" y que las recargas aprendidas tienen sentido. Si no aparecen efectos, buscar

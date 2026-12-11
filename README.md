@@ -1,5 +1,10 @@
 # SAO AutoFarm (Fabric 26.3, solo cliente)
 
+![Portada](docs/portada.png)
+
+Versión **0.2.0** · cambios en [CHANGELOG.md](CHANGELOG.md) · descripción para la página del mod en
+[docs/DESCRIPCION.md](docs/DESCRIPCION.md) (la portada se regenera con `python3 tools/generate_cover.py <versión>`).
+
 Mod para SAOWorld que detecta mobs, recursos y NPCs (modelos ModelEngine), los agrupa en **spots**
 (un punto en JourneyMap con los iconos de lo que aparece allí), y automatiza el viaje (pathfinding A*),
 el farmeo y el combate.
