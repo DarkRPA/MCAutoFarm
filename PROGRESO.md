@@ -360,6 +360,11 @@ Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
     (`noteModelSeen` con el `firstSeenTick` de cada mob). Los modelos de `harvestSpawnMobs` siguen sin restricción.
     Si un ciervo ataca al jugador, el combate defensivo responde (comportamiento previo, intencionado).
 
+42. **Animación de aparición invulnerable**: el sapin_maudit no recibe daño mientras aparece y la regla de "2
+    ataques sin daño" (punto 38) lo marcaba como decorado. `NoDamageDetector.onAttack(tick, edad, gracia)` no
+    cuenta ataques en los primeros `spawnGraceSeconds` (8) desde `firstSeenTick`, y los modelos de
+    `harvestSpawnMobs` nunca se abandonan por no recibir daño (`CombatController.isKnownHarvestSpawn`).
+
 ## Pendiente
 - **Skills:** pedir un `/saf dump` tras una pelea: comprobar en "Respuestas del servidor" que aparecen líneas
   "tecla N lanzada (efecto <modelo>)" y que las recargas aprendidas tienen sentido. Si no aparecen efectos, buscar

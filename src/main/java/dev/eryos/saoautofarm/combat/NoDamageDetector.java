@@ -44,8 +44,15 @@ public final class NoDamageDetector {
 		if (healthDropped || tintChanged) damageSeen = true;
 	}
 
-	/** Se ha atacado (golpe básico o skill) al objetivo observado. */
-	public void onAttack(long tick) {
+	/**
+	 * Se ha atacado (golpe básico o skill) al objetivo observado. Los ataques durante el tiempo de gracia tras su
+	 * aparición no cuentan: hay mobs con animación de aparición en la que no reciben daño (sapin_maudit).
+	 * @param tick Tick actual
+	 * @param targetAgeTicks Ticks desde que se vio al objetivo por primera vez
+	 * @param spawnGraceTicks Ticks tras aparecer en los que los ataques no cuentan
+	 */
+	public void onAttack(long tick, long targetAgeTicks, long spawnGraceTicks) {
+		if (targetAgeTicks < spawnGraceTicks) return;
 		attacks++;
 		lastAttackTick = tick;
 	}

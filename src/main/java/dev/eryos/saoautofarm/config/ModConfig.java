@@ -71,6 +71,8 @@ public final class ModConfig {
 	public double decorativeNpcRadius = 8;
 	@Setting(category = "Farmeo", label = "Ataques sin daño para dejar un mob", description = "Si un mob no muestra daño tras estos ataques se trata como NPC o decorado y se deja. 0 = desactivado.", min = 0.0, max = 20.0)
 	public int attacksWithoutDamageLimit = 2;
+	@Setting(category = "Farmeo", label = "Gracia tras aparecer (s)", description = "Segundos tras aparecer un mob en los que los ataques sin daño no cuentan (animación de aparición invulnerable).", min = 0.0, max = 60.0)
+	public int spawnGraceSeconds = 8;
 	@Setting(category = "Farmeo", label = "Mobs que aparecen al recolectar", description = "Modelos que a veces aparecen al recolectar un recurso (p. ej. sapin_maudit al talar abetos): si están cerca se matan antes de seguir.")
 	public String[] harvestSpawnMobs = {"sapin_maudit"};
 	@Setting(category = "Farmeo", label = "Radio de mobs que aparecen al recolectar", description = "Distancia al recurso recolectado en la que un mob nuevo se considera invocado por recolectar y se mata primero. 0 = desactivado.", min = 0.0, max = 32.0)

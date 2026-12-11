@@ -422,6 +422,7 @@ public final class CombatController {
 	 */
 	private boolean abandonTargetWithoutDamage(Minecraft mc) {
 		noDamage.observe(target.key, target.health(), target.tintSignature());
+		if (isKnownHarvestSpawn(target)) return false; // mob real conocido: su animación de aparición no es inmortalidad
 		if (!noDamage.shouldGiveUp(cfg.attacksWithoutDamageLimit, tick)) return false;
 		ServerFeedbackLog.add("decorado", target.model() + " no recibe daño tras " + cfg.attacksWithoutDamageLimit
 				+ " ataques: se trata como NPC/decorado");
@@ -433,8 +434,15 @@ public final class CombatController {
 		return true;
 	}
 
+	private boolean isKnownHarvestSpawn(TrackedEntity mob) {
+		for (String model : cfg.harvestSpawnMobs) {
+			if (model.equals(mob.model())) return true;
+		}
+		return false;
+	}
+
 	private void registerHit() {
-		noDamage.onAttack(tick);
+		noDamage.onAttack(tick, tick - target.firstSeenTick, cfg.spawnGraceSeconds * 20L);
 		learner.onHit(target, tick);
 		lastChaseProgressTick = tick;
 		lastTargetHitTick = tick;
