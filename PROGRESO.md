@@ -166,11 +166,31 @@ Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
     (`PathExecutor.movementDecision`: andar / subir andando / saltar escalón / subida imposible...), teclas y
     último evento.
 
+21. **Skills y ataque básico sin tiempos muertos** (config v6). El usuario confirmó: la recarga se ve en un HUD propio
+    del servidor (no hay paquetes de recarga) y las 8 teclas salvo la del arma tienen skill. Causas del retraso:
+    con 8 teclas y 12 ticks entre pulsaciones cada tecla se pulsaba cada ~96 ticks, y una pulsación antes de tiempo
+    (recarga supuesta de 80 ticks) se perdía y se esperaba otra recarga entera; además cambiar el slot localmente
+    reiniciaba la carga del ataque básico del cliente en cada skill.
+    - `combat/SkillScheduler` (lógica pura, `SkillSchedulerTest`): por tecla aprende la recarga por búsqueda binaria
+      entre cota inferior (pulsación rechazada) y superior (pulsación confirmada); pulsa en la cota superior cuando
+      están a ≤ `skillRetryTicks`; una pulsación sin confirmar se reintenta pronto. Teclas nunca confirmadas: cada
+      `skillDefaultCooldownTicks`; `skillCooldownTicks[i]` > 0 la fija a mano. Separación mínima
+      `skillCastIntervalTicks` = 4; entre las listas, la que lleva más esperando.
+    - `combat/SkillCaster`: envía `ServerboundSetCarriedItemPacket` sin tocar la selección local; si el servidor no
+      devuelve el arma (`handleSetHeldSlot` → `onServerSelectedSlot`) reenvía el slot del arma tras ping + 2 ticks.
+      Confirmación: un `item_display` de ModelEngine NUEVO (id de entidad mayor que el máximo al pulsar) a ≤ 10
+      bloques cuyo modelo es IGNORE o desconocido (los efectos de skills: `crazy_cutting`, `slice_n_dice`...), o un
+      paquete de recarga. Atribución a la pulsación cuya llegada prevista (pulsación + ping) está más cerca. Al
+      cambiar de arma se olvida lo aprendido. **Sin verificar en juego** que los efectos aparezcan como modelos.
+    - `combat/AttackTiming` (`AttackTimingTest`): golpe básico en el tick que maximiza daño/tick sin bajar de 0,9 de
+      carga (crítico/barrido); con hitbox seleccionable se golpea en cuanto está bajo la mira (antes se exigía
+      además ≤ 12º de error); skills con ≤ 20º.
+
 ## Pendiente
-- **Skills:** pedir un `/saf dump` tras una pelea para ver cómo muestra el servidor las recargas y ajustar.
+- **Skills:** pedir un `/saf dump` tras una pelea: comprobar en "Respuestas del servidor" que aparecen líneas
+  "tecla N lanzada (efecto <modelo>)" y que las recargas aprendidas tienen sentido. Si no aparecen efectos, buscar
+  otra señal de lanzamiento (el HUD del servidor es BetterHud: barras de jefe con glifos).
 - **Cristal curativo:** se supone que se usa con clic derecho; confirmar en juego (desactivar con useHealingItems).
-- **Skills:** sin iconos de skills en el hotbar el bot no lanza skills (sólo ataque básico). Falta un `/saf dump`
-  hecho EN modo combate para ver qué cambia y cómo se lanzan.
 - Probar en juego los cambios anteriores (talar robles con plan por recursos, rotación).
 - **Deuda técnica:** `AGENTS.md` prohíbe lambdas; el código nuevo ya no las usa, pero quedan ~120 en código
   anterior (sobre todo `ui/FarmScreen`, `drops/DropStats`, `ui/Commands`, `zones/ZoneStore`, `combat/CombatController`).

@@ -1,116 +1,200 @@
 package dev.eryos.saoautofarm.combat;
 
+import dev.eryos.saoautofarm.catalog.CatalogEntry;
+import dev.eryos.saoautofarm.catalog.EntityCatalog;
+import dev.eryos.saoautofarm.catalog.EntityKind;
 import dev.eryos.saoautofarm.config.ModConfig;
-import dev.eryos.saoautofarm.control.Actions;
 import dev.eryos.saoautofarm.debug.ServerFeedbackLog;
+import dev.eryos.saoautofarm.detect.EntityScanner;
 import dev.eryos.saoautofarm.util.Items2;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 
 /**
  * Lanza las skills de SAOWorld. En modo combate, pulsar la tecla 1-9 lanza la skill de esa tecla y el servidor
- * mantiene la espada seleccionada (el hotbar no muestra iconos de skills). Pulsar la tecla equivale a seleccionar
- * ese slot: el cliente envía el cambio de slot y el servidor lo usa para lanzar la skill.
- * <p>
- * Recargas: si el servidor usa las recargas de items de vanilla (sombreado en el hotbar) se respetan; además cada
- * tecla espera su recarga aprendida de los paquetes de recarga o, si no hay, {@link ModConfig#skillDefaultCooldownTicks}.
- * <p>
- * Nota: una tecla cuyo slot ya está seleccionado no envía nada al servidor (como en vanilla), así que la skill de la
- * tecla del arma no se puede lanzar.
+ * mantiene la espada seleccionada; el servidor muestra las recargas en su propio HUD (no hay recargas de items).
+ * <ul>
+ *   <li>Pulsar la tecla = enviar el cambio de slot al servidor. Se envía el paquete directamente, SIN cambiar la
+ *   selección en el cliente: cambiar el item en la mano reinicia la carga del ataque básico del cliente y, durante
+ *   los ticks hasta que el servidor devolvía la espada, se atacaba con el item equivocado.</li>
+ *   <li>Si el servidor no devuelve la selección a la espada, se le reenvía el slot del arma.</li>
+ *   <li>Cuándo pulsar cada tecla lo decide {@link SkillScheduler}. Un lanzamiento se confirma al aparecer junto al
+ *   jugador un modelo de ModelEngine de efecto (los efectos de las skills, p.ej. {@code crazy_cutting}, son
+ *   modelos que el catálogo clasifica como IGNORE) o un paquete de recarga; así se aprende la recarga real de cada
+ *   tecla y una pulsación rechazada se reintenta enseguida.</li>
+ * </ul>
+ * Nota: la tecla cuyo slot está seleccionado (el arma) no lanza nada (como en vanilla).
  */
 public final class SkillCaster {
-	/** Ticks para comprobar si el servidor ha devuelto la selección a la espada; si no, se devuelve a mano. */
-	private static final int RESTORE_CHECK_TICKS = 3;
-	/** Ventana tras lanzar una skill en la que un paquete de recarga se atribuye a esa tecla. */
-	private static final int COOLDOWN_ATTRIBUTION_TICKS = 10;
+	/** Distancia al jugador a la que un efecto nuevo cuenta como lanzamiento propio. */
+	private static final double EFFECT_MAX_DISTANCE = 10;
+	/** Ticks extra (procesado del servidor) sobre la latencia de ida y vuelta para esperar el eco o el efecto. */
+	private static final int SERVER_PROCESSING_TICKS = 2;
+	private static final int MIN_CONFIRMATION_WINDOW_TICKS = 8;
+	private static final int MAX_CONFIRMATION_WINDOW_TICKS = 40;
+	private static final int MILLIS_PER_TICK = 50;
 
 	private final ModConfig cfg;
-	private final long[] slotReadyAt = new long[9];
-	/** Recarga aprendida por tecla (ticks); 0 = desconocida. */
-	private final int[] learnedCooldown = new int[9];
-	private int nextSkillIndex;
-	private long lastCastTick = -1000;
-	private int lastCastSlot = -1;
-	private int slotToRestore = -1;
-	private long restoreCheckTick;
-	private int casts;
+	private final EntityCatalog catalog;
+	private final SkillScheduler scheduler;
+	private String weaponKey;
 
-	public SkillCaster(ModConfig cfg) {
+	/** Slot del arma que hay que reenviar si el servidor no devuelve la selección tras pulsar una tecla. */
+	private int weaponSlotToRestore = -1;
+	private long restoreCheckTick;
+	/** Mayor id de entidad ya examinada al buscar efectos de skills (los ids crecen con cada entidad nueva). */
+	private int effectBaselineEntityId;
+	private int casts, confirmations, restores;
+
+	public SkillCaster(ModConfig cfg, EntityCatalog catalog) {
 		this.cfg = cfg;
+		this.catalog = catalog;
+		this.scheduler = new SkillScheduler(new SkillScheduler.Settings(cfg.skillCastIntervalTicks, cfg.skillRetryTicks,
+				cfg.skillDefaultCooldownTicks, cfg.skillCooldownTicks));
 	}
 
 	/**
-	 * Intenta lanzar la siguiente skill disponible (en orden rotatorio).
+	 * Pulsa la tecla de skill que toca, si alguna está lista.
 	 * @param mc Cliente
 	 * @param tick Tick actual del bot
 	 * @return true si se ha pulsado una tecla de skill
 	 */
 	public boolean tryCast(Minecraft mc, long tick) {
-		if (!cfg.useSkills || slotToRestore >= 0 || tick - lastCastTick < cfg.skillCastIntervalTicks) return false;
+		if (!cfg.useSkills || mc.getConnection() == null) return false;
+		forgetLearningIfWeaponChanged(mc);
 		int selected = mc.player.getInventory().getSelectedSlot();
-		int[] slots = cfg.skillSlots;
-		for (int i = 0; i < slots.length; i++) {
-			int slot = slots[(nextSkillIndex + i) % slots.length];
-			if (!canCast(mc, slot, selected, tick)) continue;
-			pressSkillKey(mc, slot, selected, tick);
-			nextSkillIndex = (nextSkillIndex + i + 1) % slots.length;
-			return true;
+		int key = scheduler.chooseKey(tick, castableKeys(mc, selected));
+		if (key == SkillScheduler.NO_KEY) return false;
+		pressSkillKey(mc, key, selected, tick);
+		return true;
+	}
+
+	/** Teclas que se pueden pulsar: las configuradas, salvo la del arma, las bloqueadas y las que muestran recarga. */
+	private boolean[] castableKeys(Minecraft mc, int selected) {
+		boolean[] castable = new boolean[SkillScheduler.KEY_COUNT];
+		for (int slot : cfg.skillSlots) {
+			if (slot < 0 || slot >= SkillScheduler.KEY_COUNT || slot == selected) continue;
+			ItemStack stack = mc.player.getInventory().getItem(slot);
+			if (!stack.isEmpty() && mc.player.getCooldowns().isOnCooldown(stack)) continue; // recarga vanilla visible
+			String key = Items2.key(stack);
+			castable[slot] = key == null || !key.endsWith("_lock"); // icono de skill bloqueada (si el servidor los muestra)
 		}
-		return false;
+		return castable;
 	}
 
-	private boolean canCast(Minecraft mc, int slot, int selected, long tick) {
-		if (slot < 0 || slot > 8 || slot == selected || tick < slotReadyAt[slot]) return false;
-		ItemStack stack = mc.player.getInventory().getItem(slot);
-		if (!stack.isEmpty() && mc.player.getCooldowns().isOnCooldown(stack)) return false; // recarga visible en el hotbar
-		String key = Items2.key(stack);
-		return key == null || !key.endsWith("_lock"); // icono de skill bloqueada (si el servidor los muestra)
+	/** Cada arma tiene sus skills: al cambiarla se olvidan las recargas aprendidas. */
+	private void forgetLearningIfWeaponChanged(Minecraft mc) {
+		String currentWeapon = Items2.key(mc.player.getMainHandItem());
+		if (currentWeapon == null || currentWeapon.equals(weaponKey)) return;
+		if (weaponKey != null) ServerFeedbackLog.add("skill", "arma cambiada a " + currentWeapon + ": recargas olvidadas");
+		weaponKey = currentWeapon;
+		scheduler.reset();
 	}
 
-	private void pressSkillKey(Minecraft mc, int slot, int selected, long tick) {
-		Actions.selectSlot(mc, slot);
-		int cooldown = learnedCooldown[slot] > 0 ? learnedCooldown[slot] : cfg.skillDefaultCooldownTicks;
-		slotReadyAt[slot] = tick + cooldown;
-		lastCastTick = tick;
-		lastCastSlot = slot;
-		slotToRestore = selected;
-		restoreCheckTick = tick + RESTORE_CHECK_TICKS;
+	private void pressSkillKey(Minecraft mc, int key, int weaponSlot, long tick) {
+		effectBaselineEntityId = highestEntityId(mc);
+		mc.getConnection().send(new ServerboundSetCarriedItemPacket(key));
+		scheduler.onPressed(key, tick);
+		weaponSlotToRestore = weaponSlot;
+		restoreCheckTick = tick + latencyTicks(mc) + SERVER_PROCESSING_TICKS;
 		casts++;
-		ServerFeedbackLog.add("skill", "tecla " + (slot + 1) + " pulsada (recarga prevista " + cooldown + " ticks)");
+		ServerFeedbackLog.add("skill", "tecla " + (key + 1) + " pulsada");
 	}
 
 	/**
-	 * Cada tick: si el servidor no ha devuelto la selección al arma tras pulsar la tecla, se devuelve a mano.
+	 * Cada tick: reenvía el slot del arma si el servidor no lo devolvió, busca efectos de las skills pulsadas y da
+	 * por rechazadas las pulsaciones sin efecto tras el plazo.
 	 * @param tick Tick actual del bot
 	 */
 	public void tick(Minecraft mc, long tick) {
-		if (slotToRestore < 0 || tick < restoreCheckTick || mc.player == null) return;
-		int selected = mc.player.getInventory().getSelectedSlot();
-		if (selected != slotToRestore) {
-			ServerFeedbackLog.add("skill", "el servidor no devolvió el slot " + (slotToRestore + 1) + "; se selecciona a mano");
-			Actions.selectSlot(mc, slotToRestore);
+		if (mc.player == null || mc.getConnection() == null) return;
+		if (weaponSlotToRestore >= 0 && tick >= restoreCheckTick) {
+			ServerFeedbackLog.add("skill", "el servidor no devolvió el arma; se reenvía el slot " + (weaponSlotToRestore + 1));
+			mc.getConnection().send(new ServerboundSetCarriedItemPacket(weaponSlotToRestore));
+			weaponSlotToRestore = -1;
+			restores++;
 		}
-		slotToRestore = -1;
+		if (!scheduler.hasPendingPress()) return;
+		detectSkillEffects(mc, tick);
+		scheduler.expirePendingPresses(tick, confirmationWindowTicks(mc));
 	}
 
 	/**
-	 * Paquete de recarga recibido: si llega justo después de pulsar una tecla, se aprende como su recarga.
-	 * @param durationTicks Duración de la recarga
-	 * @param tick Tick actual del bot
+	 * El servidor ha fijado el slot seleccionado (tras pulsar una tecla de skill devuelve la espada): ya no hace
+	 * falta reenviarlo.
+	 * @param slot Slot fijado por el servidor
 	 */
-	public void onCooldownPacket(int durationTicks, long tick) {
-		if (lastCastSlot < 0 || durationTicks <= 0 || tick - lastCastTick > COOLDOWN_ATTRIBUTION_TICKS) return;
-		learnedCooldown[lastCastSlot] = durationTicks;
-		slotReadyAt[lastCastSlot] = lastCastTick + durationTicks;
+	public void onServerSelectedSlot(int slot) {
+		if (slot == weaponSlotToRestore) weaponSlotToRestore = -1;
 	}
 
-	/** Recargas aprendidas por tecla, para el dump. */
-	public String describe() {
-		StringBuilder text = new StringBuilder("skillsLanzadas=" + casts + " recargasAprendidas=[");
-		for (int slot = 0; slot < 9; slot++) {
-			if (slot > 0) text.append(", ");
-			text.append(slot + 1).append(':').append(learnedCooldown[slot] > 0 ? learnedCooldown[slot] + "t" : "?");
+	/**
+	 * Paquete de recarga de item recibido: si hay una pulsación pendiente, confirma el lanzamiento.
+	 * @param tick Tick actual del bot
+	 */
+	public void onCooldownPacket(Minecraft mc, long tick) {
+		if (!scheduler.hasPendingPress()) return;
+		confirmCast(mc, tick, "paquete de recarga");
+	}
+
+	/** Busca modelos de efecto nuevos junto al jugador desde la última pulsación. */
+	private void detectSkillEffects(Minecraft mc, long tick) {
+		String effectModel = null;
+		int highestExaminedId = effectBaselineEntityId;
+		for (Entity entity : mc.level.entitiesForRendering()) {
+			if (!(entity instanceof Display.ItemDisplay display) || entity.getId() <= effectBaselineEntityId) continue;
+			String model = EntityScanner.modelOf(display);
+			if (model == null) continue; // aún sin datos (o no es de ModelEngine): se vuelve a mirar el próximo tick
+			highestExaminedId = Math.max(highestExaminedId, entity.getId());
+			if (isSkillEffect(model) && entity.distanceTo(mc.player) <= EFFECT_MAX_DISTANCE) effectModel = model;
 		}
-		return text.append(']').toString();
+		effectBaselineEntityId = highestExaminedId;
+		if (effectModel != null) confirmCast(mc, tick, "efecto " + effectModel);
+	}
+
+	/** Los efectos de las skills son modelos que el catálogo ignora (o modelos desconocidos). */
+	private boolean isSkillEffect(String model) {
+		CatalogEntry entry = catalog.get(model);
+		return entry == null || entry.kind() == EntityKind.IGNORE;
+	}
+
+	private void confirmCast(Minecraft mc, long tick, String evidence) {
+		int key = scheduler.onCastConfirmed(tick, latencyTicks(mc) + SERVER_PROCESSING_TICKS);
+		if (key == SkillScheduler.NO_KEY) return;
+		confirmations++;
+		int learned = scheduler.learnedCooldown(key);
+		ServerFeedbackLog.add("skill", "tecla " + (key + 1) + " lanzada (" + evidence + ")"
+				+ (learned > 0 ? ", recarga ≤ " + learned + " ticks" : ""));
+	}
+
+	/** Latencia de ida y vuelta con el servidor, en ticks. */
+	private static int latencyTicks(Minecraft mc) {
+		ClientPacketListener connection = mc.getConnection();
+		if (connection == null || mc.player == null) return 0;
+		PlayerInfo info = connection.getPlayerInfo(mc.player.getUUID());
+		return info == null ? 0 : Math.max(0, info.getLatency()) / MILLIS_PER_TICK;
+	}
+
+	/** Plazo para ver el efecto de una pulsación: dos latencias más el procesado del servidor. */
+	private static int confirmationWindowTicks(Minecraft mc) {
+		int window = 2 * latencyTicks(mc) + SERVER_PROCESSING_TICKS + MIN_CONFIRMATION_WINDOW_TICKS;
+		return Math.min(MAX_CONFIRMATION_WINDOW_TICKS, window);
+	}
+
+	private static int highestEntityId(Minecraft mc) {
+		int highest = 0;
+		for (Entity entity : mc.level.entitiesForRendering()) highest = Math.max(highest, entity.getId());
+		return highest;
+	}
+
+	/** Estado de las skills, para el dump. */
+	public String describe() {
+		return "skillsPulsadas=" + casts + " confirmadas=" + confirmations + " slotReenviado=" + restores
+				+ " teclas=[" + scheduler.describe() + "]";
 	}
 }

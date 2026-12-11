@@ -12,7 +12,7 @@ import java.nio.file.Path;
 /** config/saoautofarm/config.json — se crea con los valores por defecto la primera vez. */
 public final class ModConfig {
 	// --- detección / zonas
-	public static final int CURRENT_VERSION = 5;
+	public static final int CURRENT_VERSION = 6;
 	/** Versión del fichero (0 = fichero antiguo sin este campo); al subirla se migran valores por defecto. */
 	public int configVersion = 0;
 	public int scanIntervalTicks = 10;
@@ -75,9 +75,16 @@ public final class ModConfig {
 	public int unreachableIgnoreSeconds = 120;
 	/** Lanzar skills (teclas 1-9 en modo combate). */
 	public boolean useSkills = true;
-	/** Ticks mínimos entre dos skills. */
-	public int skillCastIntervalTicks = 12;
-	/** Enfriamiento asumido de cada slot si el servidor no envía cooldown de item. */
+	/** Ticks mínimos entre dos pulsaciones de teclas de skill (sólo para no pulsar dos en el mismo instante). */
+	public int skillCastIntervalTicks = 4;
+	/** Ticks tras una pulsación rechazada (skill aún en recarga) antes de volver a probar. */
+	public int skillRetryTicks = 4;
+	/**
+	 * Recarga fija de cada tecla en ticks (posición 0 = tecla 1). 0 = aprenderla sola observando los efectos de las
+	 * skills; si una tecla no muestra efectos se usa {@link #skillDefaultCooldownTicks}.
+	 */
+	public int[] skillCooldownTicks = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+	/** Recarga supuesta de una tecla de la que no se puede confirmar el lanzamiento (y punto de partida al aprender). */
 	public int skillDefaultCooldownTicks = 80;
 	/** Slots del hotbar (0-8) que se pueden usar como skills en modo combate. */
 	public int[] skillSlots = {0, 1, 2, 3, 4, 5, 6, 7, 8};
@@ -98,6 +105,8 @@ public final class ModConfig {
 				if (read != null) cfg = read;
 				if (cfg.configVersion < 4 && cfg.zoneExhaustedSeconds == 25) cfg.zoneExhaustedSeconds = 6; // v4: rotar spots
 				if (cfg.configVersion < 5 && cfg.zoneExhaustedSeconds == 6) cfg.zoneExhaustedSeconds = 0; // v5: sin espera
+				if (cfg.configVersion < 6 && cfg.skillCastIntervalTicks == 12) cfg.skillCastIntervalTicks = 4; // v6: skills sin turnos
+				if (cfg.skillCooldownTicks == null || cfg.skillCooldownTicks.length != 9) cfg.skillCooldownTicks = new int[9];
 				cfg.configVersion = CURRENT_VERSION;
 			} catch (Exception ignored) {
 			}

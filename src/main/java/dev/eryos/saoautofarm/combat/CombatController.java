@@ -54,6 +54,10 @@ public final class CombatController {
 	private static final int CORNERED_HITS = 3;
 	private static final int CORNERED_WINDOW_TICKS = 100;
 	private static final int HEAL_ITEM_COOLDOWN_TICKS = 60;
+	/** Error de puntería máximo (grados) para lanzar una skill. */
+	private static final float SKILL_MAX_AIM_ERROR = 20f;
+	/** Error de puntería máximo (grados) para el golpe básico contra un modelo sin hitbox seleccionable. */
+	private static final float BASIC_ATTACK_MAX_AIM_ERROR = 12f;
 	/** Cada cuántos ticks se recalcula el tramo de huida (rutas cortas que se actualizan a menudo). */
 	private static final int FLEE_REPLAN_TICKS = 20;
 	/** Radio en el que se tienen en cuenta los mobs al elegir hacia dónde huir. */
@@ -111,16 +115,21 @@ public final class CombatController {
 		this.scanner = scanner;
 		this.learner = learner;
 		this.threats = threats;
-		this.skills = new SkillCaster(cfg);
+		this.skills = new SkillCaster(cfg, scanner.catalog());
 	}
 
 	public SkillCaster skills() {
 		return skills;
 	}
 
-	/** Paquete de recarga de item recibido del servidor (posible recarga de la skill recién lanzada). */
-	public void onCooldownPacket(int durationTicks) {
-		skills.onCooldownPacket(durationTicks, tick);
+	/** Paquete de recarga de item recibido del servidor (posible confirmación de la skill recién lanzada). */
+	public void onCooldownPacket(Minecraft mc) {
+		skills.onCooldownPacket(mc, tick);
+	}
+
+	/** El servidor ha fijado el slot seleccionado (tras pulsar una tecla de skill devuelve el arma). */
+	public void onServerSelectedSlot(int slot) {
+		skills.onServerSelectedSlot(slot);
 	}
 
 	public ThreatAssessor threats() {
@@ -324,21 +333,27 @@ public final class CombatController {
 		input.reset();
 		float err = InputController.lookAt(mc, target.aimPoint(), 40f);
 		if (!prepareCombatMode(mc)) return;
-		if (err > 12f) return;
 
-		if (skills.tryCast(mc, tick)) {
+		// las skills se lanzan hacia donde se mira: basta con estar encarado al objetivo
+		if (err <= SKILL_MAX_AIM_ERROR && skills.tryCast(mc, tick)) {
 			registerHit();
 			return;
 		}
-		if (cfg.basicAttack && mc.player.getAttackStrengthScale(0.5f) >= 0.95f) {
-			Entity under = Actions.crosshairEntity(mc);
-			// hitbox seleccionable: sólo si está bajo la mira. Si no (ancla de ModelEngine), basta con apuntar al modelo.
-			boolean ok = target.pickableHitbox() ? under == target.hitbox : under == null || scanner.byHitbox(under) == target;
-			if (ok) {
-				Actions.clickAttack(mc);
-				registerHit();
-			}
+		// golpe básico en el tick de carga óptima, en cuanto el objetivo está bajo la mira (sin esperar a centrarlo)
+		if (cfg.basicAttack && AttackTiming.ready(mc.player) && aimedAtTarget(mc, err)) {
+			Actions.clickAttack(mc);
+			registerHit();
 		}
+	}
+
+	/**
+	 * ¿Un golpe básico ahora daría al objetivo? Con hitbox seleccionable, si está bajo la mira. Si no (ancla de
+	 * ModelEngine), apuntando al modelo con poco error y sin otra entidad delante.
+	 */
+	private boolean aimedAtTarget(Minecraft mc, float aimError) {
+		Entity under = Actions.crosshairEntity(mc);
+		if (target.pickableHitbox()) return under == target.hitbox;
+		return aimError <= BASIC_ATTACK_MAX_AIM_ERROR && (under == null || scanner.byHitbox(under) == target);
 	}
 
 	private void registerHit() {

@@ -40,6 +40,10 @@ public final class EntityScanner {
 		this.catalog = catalog;
 	}
 
+	public EntityCatalog catalog() {
+		return catalog;
+	}
+
 	public static String modelOf(Display.ItemDisplay d) {
 		ItemStack st = ((ItemDisplayAccessor) d).saf$getItemStack();
 		if (st == null || st.isEmpty()) return null;

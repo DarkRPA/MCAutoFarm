@@ -40,12 +40,13 @@ public abstract class ClientPacketListenerMixin {
 	@Inject(method = "handleSetHeldSlot", at = @At("TAIL"))
 	private void saf$onHeldSlot(ClientboundSetHeldSlotPacket packet, CallbackInfo ci) {
 		ServerFeedbackLog.add("slotForzado", "el servidor selecciona el slot " + (packet.slot() + 1));
+		Bot.get().onServerSelectedSlot(packet.slot());
 	}
 
 	/** Recargas de items: si el servidor las usa para las skills, se aprenden. */
 	@Inject(method = "handleItemCooldown", at = @At("TAIL"))
 	private void saf$onCooldown(ClientboundCooldownPacket packet, CallbackInfo ci) {
 		ServerFeedbackLog.add("recarga", packet.cooldownGroup() + " " + packet.duration() + " ticks");
-		Bot.get().onCooldownPacket(packet.duration());
+		Bot.get().onCooldownPacket();
 	}
 }

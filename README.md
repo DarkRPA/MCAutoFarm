@@ -47,10 +47,13 @@ Al farmear un spot el bot va al punto, ataca/recolecta los objetivos de ese spot
 ### Combate
 - Si el bot está activo y recibes daño de un mob se pasa a modo combate; al acabar la amenaza se continúa el plan.
 - Equipa el arma (`armes:*` en el hotbar), clic derecho para entrar en modo combate, y lanza las skills con
-  las teclas 1-9 (rotación por `skillSlots`, sin repetir una tecla hasta su recarga; la recarga se aprende de los
-  paquetes del servidor o usa `skillDefaultCooldownTicks`), con ataque básico de relleno. `useSkills: false` las
-  desactiva. La tecla del slot del arma no se puede lanzar (vanilla no envía nada al pulsar el slot ya
-  seleccionado). `/saf dump` muestra las respuestas del servidor (barra de acción, títulos, recargas).
+  las teclas 1-9 de `skillSlots` en cuanto cada una está lista. La recarga real de cada tecla se aprende sola: un
+  lanzamiento se confirma al aparecer el efecto visual de la skill junto al jugador; una pulsación sin efecto se
+  reintenta a los `skillRetryTicks` en lugar de esperar otra recarga. Las teclas sin efecto visible se repiten cada
+  `skillDefaultCooldownTicks`; `skillCooldownTicks` (9 valores, 0 = aprender) fija la recarga a mano. El ataque
+  básico se lanza en el tick de carga óptima en cuanto el objetivo está bajo la mira. `useSkills: false` desactiva
+  las skills. La tecla del slot del arma no lanza nada. `/saf dump` muestra el estado de cada tecla y las
+  respuestas del servidor.
 - Vida < 25 % → sale del modo combate y huye; espera a tener el 100 % y vuelve al farmeo.
 - Los recursos se recolectan con la herramienta del tipo en el hotbar: `outils:pioche*` (minerales),
   `outils:hache*` (árboles), `outils:cisaille*` (hierbas).
@@ -61,7 +64,7 @@ Se aprenden solos: cuando muere/desaparece algo que has golpeado (tú o el bot),
 
 ## Configuración
 `config/saoautofarm/config.json` (se crea al arrancar). Lo más útil:
-`retreatHealthRatio` (0.25), `resumeHealthRatio` (1.0), `skillSlots`, `skillDefaultCooldownTicks`,
+`retreatHealthRatio` (0.25), `resumeHealthRatio` (1.0), `skillSlots`, `skillCooldownTicks`, `skillDefaultCooldownTicks`,
 `minutesPerSpot`, `zoneExhaustedSeconds`, `farmRadius`, `spotCellSize`/`spotMinSightings` (tamaño de los spots
 automáticos y avistamientos mínimos), `showSpotRadius`, `autoDefendWhenIdle`, `sprint` / `sprintJump` (correr y
 correr saltando), `pathHeuristicWeight` (1.6; más alto = cálculo de rutas más rápido, caminos algo menos óptimos).
