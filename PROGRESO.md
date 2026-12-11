@@ -353,6 +353,13 @@ Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
     huida por vida sigue). Además `EntityScanner.withinHeightOf`: la Interaction se empareja si el ancla cae dentro
     de su altura ±2 (el sapin_maudit tiene el ancla 6 bloques sobre la base y antes cogía el area_effect_cloud).
 
+41. **Corrección del punto 40** (dump 11-12 17:45: talando abetos acabó matando ciervos). La ventana contaba desde
+    el último golpe al árbol hacia atrás, así que mobs que ya rondaban contaban como invocados, y los ciervos que
+    reaparecían junto al árbol encadenaban peleas. Ahora `HarvestSpot` guarda `startTick`/`lastTick`: el mob debe
+    aparecer tras empezar a recolectar y su tipo no puede haberse visto antes en la sesión
+    (`noteModelSeen` con el `firstSeenTick` de cada mob). Los modelos de `harvestSpawnMobs` siguen sin restricción.
+    Si un ciervo ataca al jugador, el combate defensivo responde (comportamiento previo, intencionado).
+
 ## Pendiente
 - **Skills:** pedir un `/saf dump` tras una pelea: comprobar en "Respuestas del servidor" que aparecen líneas
   "tecla N lanzada (efecto <modelo>)" y que las recargas aprendidas tienen sentido. Si no aparecen efectos, buscar

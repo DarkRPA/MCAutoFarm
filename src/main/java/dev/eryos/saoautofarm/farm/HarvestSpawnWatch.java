@@ -1,8 +1,10 @@
 package dev.eryos.saoautofarm.farm;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -10,17 +12,26 @@ import java.util.Set;
  * invoca un {@code sapin_maudit} (dump 11-12 17:40). Esos mobs tienen prioridad sobre seguir recolectando.
  * <p>
  * Un mob cuenta como invocado si su modelo está en la lista configurada y está cerca del jugador, o si apareció
- * (primer avistamiento) poco después de recolectar y junto al recurso recolectado.
+ * (primer avistamiento) junto al recurso después de empezar a recolectarlo y su tipo no se había visto antes en la
+ * sesión. Lo segundo evita confundir con invocaciones a los mobs habituales de la zona que pasan o reaparecen cerca
+ * del árbol (dump 11-12 17:45: el bot acabó matando ciervos {@code cerf_noel} mientras talaba).
  */
 public final class HarvestSpawnWatch {
-	/** Lugar y momento en que se recolectó por última vez un recurso. */
-	private record HarvestSpot(double x, double y, double z, long tick) {
+	/** Recurso recolectado: lugar, cuándo se empezó y cuándo se golpeó por última vez. */
+	private record HarvestSpot(double x, double y, double z, long startTick, long lastTick) {
 	}
 
 	/** Diferencia de altura máxima entre el recurso y el mob invocado (los modelos grandes tienen el ancla alta). */
 	private static final double MAX_VERTICAL_DISTANCE = 12;
 
 	private final List<HarvestSpot> recentHarvests = new ArrayList<>();
+	/** Primer tick en que se vio cada tipo de mob en la sesión. */
+	private final Map<String, Long> modelFirstSeenTick = new HashMap<>();
+
+	/** Anota que se ha visto un mob de este tipo (llamar con todos los mobs visibles antes de comprobar). */
+	public void noteModelSeen(String model, long tick) {
+		modelFirstSeenTick.putIfAbsent(model, tick);
+	}
 
 	/**
 	 * Anota que se está recolectando un recurso en esa posición (llamar cada tick mientras se recolecta). Si ya hay
@@ -30,18 +41,18 @@ public final class HarvestSpawnWatch {
 		for (int index = 0; index < recentHarvests.size(); index++) {
 			HarvestSpot spot = recentHarvests.get(index);
 			if (Math.abs(spot.x() - x) < 0.5 && Math.abs(spot.z() - z) < 0.5) {
-				recentHarvests.set(index, new HarvestSpot(x, y, z, tick));
+				recentHarvests.set(index, new HarvestSpot(x, y, z, spot.startTick(), tick));
 				return;
 			}
 		}
-		recentHarvests.add(new HarvestSpot(x, y, z, tick));
+		recentHarvests.add(new HarvestSpot(x, y, z, tick, tick));
 	}
 
 	/** Olvida las recolecciones más antiguas que la ventana. */
 	public void forgetOlderThan(long tick, long windowTicks) {
 		Iterator<HarvestSpot> spots = recentHarvests.iterator();
 		while (spots.hasNext()) {
-			if (tick - spots.next().tick() > windowTicks) spots.remove();
+			if (tick - spots.next().lastTick() > windowTicks) spots.remove();
 		}
 	}
 
@@ -62,8 +73,11 @@ public final class HarvestSpawnWatch {
 								  long windowTicks) {
 		if (knownSpawnModels.contains(model) && distanceToPlayer <= radius) return true;
 		for (HarvestSpot spot : recentHarvests) {
-			boolean appearedAfterHarvesting = firstSeenTick >= spot.tick() - windowTicks
-					&& firstSeenTick <= spot.tick() + windowTicks;
+			Long modelFirstSeen = modelFirstSeenTick.get(model);
+			boolean typeSeenBeforeHarvesting = modelFirstSeen != null && modelFirstSeen < spot.startTick();
+			if (typeSeenBeforeHarvesting) continue; // mob habitual de la zona, no una invocación
+			boolean appearedAfterHarvesting = firstSeenTick >= spot.startTick()
+					&& firstSeenTick <= spot.lastTick() + windowTicks;
 			boolean nextToTheResource = Math.hypot(spot.x() - mobX, spot.z() - mobZ) <= radius
 					&& Math.abs(spot.y() - mobY) <= MAX_VERTICAL_DISTANCE;
 			if (appearedAfterHarvesting && nextToTheResource) return true;

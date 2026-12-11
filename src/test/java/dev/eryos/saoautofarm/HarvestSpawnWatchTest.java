@@ -32,6 +32,24 @@ class HarvestSpawnWatchTest {
 	}
 
 	@Test
+	void roamingMobTypeIsNeverASpawnEvenIfItRespawnsNextToTheTree() {
+		// dump 11-12 17:45: los ciervos rondan la zona; uno que reaparece junto al árbol no es una invocación
+		HarvestSpawnWatch watch = new HarvestSpawnWatch();
+		watch.noteModelSeen("cerf_noel", 1000);
+		watch.recordHarvest(14963.5, 62, 133.5, 2000);
+		watch.recordHarvest(14963.5, 62, 133.5, 2300);
+		assertFalse(watch.isHarvestSpawn("cerf_noel", 14960, 62, 135, 2100, 4, NONE_KNOWN, RADIUS, WINDOW));
+	}
+
+	@Test
+	void mobFirstSeenBeforeTheHarvestStartedIsNotASpawn() {
+		HarvestSpawnWatch watch = new HarvestSpawnWatch();
+		watch.recordHarvest(0, 60, 0, 2000);
+		watch.recordHarvest(0, 60, 0, 2200);
+		assertFalse(watch.isHarvestSpawn("mob_raro", 2, 60, 2, 1900, 3, NONE_KNOWN, RADIUS, WINDOW));
+	}
+
+	@Test
 	void knownSpawnModelIsAlwaysASpawnWhenClose() {
 		HarvestSpawnWatch watch = new HarvestSpawnWatch();
 		Set<String> known = Set.of("sapin_maudit");

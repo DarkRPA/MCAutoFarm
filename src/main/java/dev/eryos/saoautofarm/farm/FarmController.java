@@ -259,6 +259,9 @@ public final class FarmController {
 		Set<String> knownSpawnModels = new HashSet<>(Arrays.asList(cfg.harvestSpawnMobs));
 		Vec3 me = mc.player.position();
 		for (TrackedEntity mob : scanner.all()) {
+			if (mob.isRealMob()) harvestSpawns.noteModelSeen(mob.model(), mob.firstSeenTick);
+		}
+		for (TrackedEntity mob : scanner.all()) {
 			if (!mob.isRealMob() || !mob.alive() || combat.isIgnored(mob)) continue;
 			boolean spawned = harvestSpawns.isHarvestSpawn(mob.model(), mob.pos.x, mob.box().minY, mob.pos.z,
 					mob.firstSeenTick, mob.distanceTo(me), knownSpawnModels, cfg.harvestSpawnRadius, windowTicks);
