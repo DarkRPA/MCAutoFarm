@@ -305,6 +305,15 @@ Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
     pulsarla confirma el lanzamiento y el paso a READY registra la recarga (`recargasHUD` en el dump). Sin popup
     (fuera de modo combate u otro servidor) sigue `SkillScheduler`. El popup sólo aparece en modo combate.
 
+35. **Escape de cornisas** (pathdebug 11-12 16:01): el jugador acabó en un hueco de una cornisa (muro de 2 bloques
+    a un lado, caída de 7 al otro). El A* sólo admite caídas de `MAX_DROP` = 3 → "sin camino" en bucle con todos
+    los destinos. Ahora, si una búsqueda normal no encuentra camino, `PathExecutor.tryEscapeSearch` la repite al
+    momento con `AStarPathfinder.setMaxDrop(n)` (vía `Request.maxDrop`): caídas mayores con coste
+    `FALL_DAMAGE_COST_PER_BLOCK` = 25 por bloque de daño (sólo si no hay alternativa). n = 3 + daño admisible sin
+    bajar de `retreatHealthRatio` (+1 de margen), tope `escapeMaxDrop` (12, en ajustes → Movimiento).
+    Tests: `SnowPathfindingTest.ledgeWithOnlyALongDrop…`, `escapeModeStillPrefersAHarmlessRoute`.
+    - No corregido: por qué se pasó del final del camino y cayó al hueco (2 bloques por debajo del último nodo).
+
 ## Pendiente
 - **Skills:** pedir un `/saf dump` tras una pelea: comprobar en "Respuestas del servidor" que aparecen líneas
   "tecla N lanzada (efecto <modelo>)" y que las recargas aprendidas tienen sentido. Si no aparecen efectos, buscar

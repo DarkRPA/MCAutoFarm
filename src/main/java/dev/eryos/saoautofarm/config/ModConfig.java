@@ -35,6 +35,8 @@ public final class ModConfig {
 	// --- movimiento
 	@Setting(category = "Movimiento", label = "Nodos máximos de A*", description = "Límite de nodos al calcular un camino (más = caminos más largos, más lento).", min = 1000, max = 500000)
 	public int pathMaxNodes = 40_000;
+	@Setting(category = "Movimiento", label = "Caída máxima de escape", description = "Si no hay camino (cornisa, hueco), se buscan salidas saltando abajo con daño, hasta estos bloques y sin bajar de la vida para huir. 3 = nunca.", min = 3.0, max = 64.0)
+	public int escapeMaxDrop = 12;
 	@Setting(category = "Movimiento", label = "Correr", description = "Correr al desplazarse.")
 	public boolean sprint = true;
 	/** Distancia al jugador a la que se buscan mobs del tipo del spot aunque estén fuera de él. */

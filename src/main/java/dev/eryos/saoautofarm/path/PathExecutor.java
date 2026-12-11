@@ -80,6 +80,10 @@ public final class PathExecutor {
 	private Path path;
 	private int index;
 	private int stuckTicks, failures, ticksUntilRetry;
+	/** ¿La búsqueda pendiente es de escape (admite caídas con daño)? */
+	private boolean pendingIsEscape;
+	/** Vida de margen sobre la de huida que se deja al calcular el daño admisible de una caída de escape. */
+	private static final double ESCAPE_HEALTH_MARGIN = 1;
 	private Vec3 lastPos;
 
 	private Future<Path> pending;
@@ -632,6 +636,34 @@ public final class PathExecutor {
 		logEvent("pidiendo continuación desde " + path.last());
 	}
 
+	/**
+	 * Sin camino normal: puede que el jugador esté en una cornisa o un hueco del que sólo se sale saltando abajo
+	 * (pathdebug 11-12 16:01: muro de 2 bloques a un lado y caída de 7 al otro → "sin camino" en bucle). Se repite la
+	 * búsqueda admitiendo caídas con daño, hasta las que la vida permite sin bajar de la de huida.
+	 * @return true si se ha lanzado la búsqueda de escape
+	 */
+	private boolean tryEscapeSearch(LocalPlayer player) {
+		int escapeDrop = allowedEscapeDrop(player);
+		if (escapeDrop <= AStarPathfinder.MAX_DROP) return false;
+		logEvent("sin camino: se buscan salidas con caídas de hasta " + escapeDrop + " bloques");
+		pending = AsyncPathfinder.submit(request(Minecraft.getInstance(), playerNode(player), goal, radius, false, escapeDrop), false);
+		pendingIsEscape = true;
+		pendingIsContinuation = false;
+		pendingSubmittedAtMs = System.currentTimeMillis();
+		return true;
+	}
+
+	/**
+	 * Caída máxima en modo escape: cada bloque por encima de {@link AStarPathfinder#MAX_DROP} quita un punto de vida;
+	 * se admite el daño que deja al jugador por encima de la vida de huida (con un punto de margen).
+	 */
+	private int allowedEscapeDrop(LocalPlayer player) {
+		double reserve = cfg.retreatHealthRatio * player.getMaxHealth() + ESCAPE_HEALTH_MARGIN;
+		int affordableDamage = (int) Math.floor(player.getHealth() - reserve);
+		if (affordableDamage <= 0) return AStarPathfinder.MAX_DROP;
+		return Math.min(cfg.escapeMaxDrop, AStarPathfinder.MAX_DROP + affordableDamage);
+	}
+
 	private void collectPendingResult(LocalPlayer player) {
 		if (pending == null || !pending.isDone()) return;
 		Path result = resultOf(pending);
@@ -652,6 +684,9 @@ public final class PathExecutor {
 			return;
 		}
 
+		boolean wasEscapeSearch = pendingIsEscape;
+		pendingIsEscape = false;
+		if (result.nodes().size() < 2 && !wasEscapeSearch && tryEscapeSearch(player)) return;
 		if (result.nodes().size() < 2) {
 			logEvent("sin camino (fallo " + (failures + 1) + ")");
 			if (++failures > 5) {
@@ -727,6 +762,7 @@ public final class PathExecutor {
 	private void cancelPending() {
 		if (pending != null) pending.cancel(true);
 		pending = null;
+		pendingIsEscape = false;
 	}
 
 	private static Path resultOf(Future<Path> future) {
@@ -742,13 +778,21 @@ public final class PathExecutor {
 	 * @param prefetch true si es un precálculo del siguiente destino
 	 */
 	private AsyncPathfinder.Request request(Minecraft mc, Node start, Vec3 target, double goalRadius, boolean prefetch) {
+		return request(mc, start, target, goalRadius, prefetch, AStarPathfinder.MAX_DROP);
+	}
+
+	/**
+	 * @param maxDrop Caída máxima admitida (bloques); más de {@link AStarPathfinder#MAX_DROP} sólo en modo escape
+	 */
+	private AsyncPathfinder.Request request(Minecraft mc, Node start, Vec3 target, double goalRadius, boolean prefetch,
+										   int maxDrop) {
 		Node goalNode = new Node(Mth.floor(target.x), Mth.floor(target.y), Mth.floor(target.z));
 		SearchMonitor monitor = new SearchMonitor(start, goalNode);
 		if (prefetch) prefetchSearch = monitor;
 		else currentSearch = monitor;
 		// margen: el jugador da por alcanzado un punto a cierta distancia de su centro
 		return new AsyncPathfinder.Request(grid(mc), cfg.pathMaxNodes, cfg.pathHeuristicWeight,
-				start, goalNode, Math.max(0.5, goalRadius - 0.7), target.x, target.z, maxLevelDifference, monitor);
+				start, goalNode, Math.max(0.5, goalRadius - 0.7), target.x, target.z, maxLevelDifference, maxDrop, monitor);
 	}
 
 	private WorldGrid grid(Minecraft mc) {

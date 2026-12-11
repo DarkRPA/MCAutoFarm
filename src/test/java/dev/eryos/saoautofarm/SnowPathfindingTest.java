@@ -139,4 +139,41 @@ class SnowPathfindingTest {
 		assertTrue(toTheLedge.complete());
 		assertTrue(toTheLedge.last().y() >= 3, "sube los escalones hasta la altura del mob");
 	}
+
+	@Test
+	void ledgeWithOnlyALongDropIsEscapedOnlyInEscapeMode() {
+		// pathdebug 11-12 16:01: el jugador en un hueco de una cornisa; a un lado un muro de 2 bloques, al otro una
+		// caída de 7 bloques hasta el suelo del destino
+		PathfinderTest.TestGrid grid = new PathfinderTest.TestGrid();
+		for (int z = -63; z <= 63; z++) {
+			for (int y = 1; y <= 7; y++) grid.wall(0, y, z); // columna de la cornisa (suelo del jugador a y=8)
+			for (int y = 1; y <= 9; y++) grid.wall(-1, y, z); // muro de 2 bloques por encima del jugador
+		}
+		Node start = new Node(0, 8, 0);
+		Node goal = new Node(8, 1, 0);
+		AStarPathfinder normal = new AStarPathfinder(grid, 20_000, 1.6);
+		assertFalse(normal.find(start, goal, 1.0, 8.5, 0.5).complete(), "sin caídas con daño no hay salida");
+
+		AStarPathfinder escape = new AStarPathfinder(grid, 20_000, 1.6);
+		escape.setMaxDrop(12);
+		Path down = escape.find(start, goal, 1.0, 8.5, 0.5);
+		assertTrue(down.complete(), "en modo escape salta abajo");
+		assertEquals(1, down.nodes().get(1).y(), "un único salto de 7 bloques");
+	}
+
+	@Test
+	void escapeModeStillPrefersAHarmlessRoute() {
+		// misma caída, pero con una escalera de bloques a 6 bloques: mejor rodear que perder vida
+		PathfinderTest.TestGrid grid = new PathfinderTest.TestGrid();
+		for (int z = -20; z <= 20; z++) for (int y = 1; y <= 7; y++) grid.wall(0, y, z);
+		for (int step = 1; step <= 7; step++) for (int y = 1; y <= 7 - step; y++) grid.wall(step, y, 6);
+		AStarPathfinder escape = new AStarPathfinder(grid, 50_000, 1.0);
+		escape.setMaxDrop(12);
+		Path route = escape.find(new Node(0, 8, 0), new Node(8, 1, 0), 1.0, 8.5, 0.5);
+		assertTrue(route.complete());
+		for (int index = 1; index < route.nodes().size(); index++) {
+			int fall = route.nodes().get(index - 1).y() - route.nodes().get(index).y();
+			assertTrue(fall <= AStarPathfinder.MAX_DROP, "ninguna caída con daño: " + route.nodes());
+		}
+	}
 }

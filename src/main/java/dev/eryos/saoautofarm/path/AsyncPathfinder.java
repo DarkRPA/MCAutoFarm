@@ -21,10 +21,11 @@ public final class AsyncPathfinder {
 	/**
 	 * Petición de cálculo de un camino.
 	 * @param goalMaxLevelDifference Niveles de altura respecto al destino con los que se considera llegado
+	 * @param maxDrop Caída máxima admitida en bloques (más de {@link AStarPathfinder#MAX_DROP} = modo escape)
 	 * @param monitor Observador del progreso para dibujar la búsqueda en vivo, o null
 	 */
 	public record Request(BlockGrid grid, int maxNodes, double heuristicWeight, Node start, Node goal, double goalRadius,
-						  double goalX, double goalZ, int goalMaxLevelDifference, SearchMonitor monitor) {
+						  double goalX, double goalZ, int goalMaxLevelDifference, int maxDrop, SearchMonitor monitor) {
 	}
 
 	/**
@@ -51,6 +52,7 @@ public final class AsyncPathfinder {
 				AStarPathfinder pathfinder = new AStarPathfinder(request.grid(), request.maxNodes(), request.heuristicWeight());
 				pathfinder.setMonitor(request.monitor());
 				pathfinder.setGoalMaxLevelDifference(request.goalMaxLevelDifference());
+				pathfinder.setMaxDrop(request.maxDrop());
 				Path blockByBlock = pathfinder.find(request.start(), request.goal(), request.goalRadius(), request.goalX(), request.goalZ());
 				// tramos rectos largos en lugar de bloque a bloque
 				return new Path(PathSmoothing.simplify(request.grid(), blockByBlock.nodes()), blockByBlock.complete(),

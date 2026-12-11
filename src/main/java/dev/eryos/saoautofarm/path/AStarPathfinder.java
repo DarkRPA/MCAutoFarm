@@ -18,6 +18,11 @@ import java.util.PriorityQueue;
  */
 public final class AStarPathfinder {
 	public static final int MAX_DROP = 3;
+	/**
+	 * Coste extra por cada bloque de caída por encima de {@link #MAX_DROP} (cada uno quita un punto de vida): mucho
+	 * mayor que cualquier rodeo razonable, para que sólo se elija si no hay otra salida.
+	 */
+	public static final double FALL_DAMAGE_COST_PER_BLOCK = 25;
 	/** Subida máxima con un salto (el salto de vanilla alcanza ~1,25; se deja margen). */
 	public static final double MAX_JUMP_RISE = 1.15;
 	/** Subida que se hace andando sin saltar (escalón automático de vanilla: 0,6). */
@@ -46,6 +51,8 @@ public final class AStarPathfinder {
 	private SearchMonitor monitor;
 	/** Diferencia de nivel máxima con el destino para darlo por alcanzado (la misma que usa el ejecutor). */
 	private int goalMaxLevelDifference = DEFAULT_GOAL_MAX_LEVEL_DIFFERENCE;
+	/** Caída máxima admitida (bloques). Por encima de {@link #MAX_DROP} hace daño: sólo en modo escape. */
+	private int maxDrop = MAX_DROP;
 
 	public AStarPathfinder(BlockGrid grid, int maxNodes) {
 		this(grid, maxNodes, 1.1);
@@ -179,6 +186,15 @@ public final class AStarPathfinder {
 		this.goalMaxLevelDifference = levels;
 	}
 
+	/**
+	 * Caída máxima admitida. Con más de {@link #MAX_DROP} se aceptan caídas con daño (modo escape: el jugador está
+	 * en una cornisa o un hueco del que sólo se sale saltando abajo).
+	 * @param blocks Bloques de caída
+	 */
+	public void setMaxDrop(int blocks) {
+		this.maxDrop = Math.max(MAX_DROP, blocks);
+	}
+
 	private Path search(Node start, Node goal, double goalRadius, double goalX, double goalZ) {
 		start = snapToGround(start);
 		Map<Long, Rec> recs = new HashMap<>();
@@ -249,7 +265,9 @@ public final class AStarPathfinder {
 	private double moveCost(Node a, Node b) {
 		double c = (a.x() != b.x() && a.z() != b.z()) ? 1.414 : 1.0;
 		if (requiresJump(grid, a, b)) c += JUMP_COST;
-		if (b.y() < a.y()) c += 0.2 * (a.y() - b.y());
+		int fall = a.y() - b.y();
+		if (fall > 0) c += 0.2 * fall;
+		if (fall > MAX_DROP) c += FALL_DAMAGE_COST_PER_BLOCK * (fall - MAX_DROP);
 		if (grid.water(b.x(), b.y(), b.z())) c += 2.0;
 		c += grid.extraCost(b.x(), b.y(), b.z());
 		return c;
@@ -279,7 +297,7 @@ public final class AStarPathfinder {
 			}
 			// caer
 			if (clear(nx, n.y(), nz)) {
-				for (int drop = 1; drop <= MAX_DROP; drop++) {
+				for (int drop = 1; drop <= maxDrop; drop++) {
 					int y = n.y() - drop;
 					if (grid.dangerous(nx, y, nz)) break;
 					if (standable(nx, y, nz)) {
