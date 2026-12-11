@@ -8,6 +8,7 @@ import dev.eryos.saoautofarm.detect.TrackedEntity;
 import dev.eryos.saoautofarm.farm.plan.Plan;
 import dev.eryos.saoautofarm.farm.plan.PlanContext;
 import dev.eryos.saoautofarm.farm.plan.ResourcePlan;
+import dev.eryos.saoautofarm.farm.plan.SourcePriorities;
 import dev.eryos.saoautofarm.path.PathExecutor;
 import dev.eryos.saoautofarm.zones.Zone;
 import net.minecraft.client.Minecraft;
@@ -34,6 +35,10 @@ public final class FarmController {
 	private final Harvester harvester;
 
 	private Plan plan;
+	/** Puntuación de cada nivel de prioridad: mayor que cualquier distancia más la penalización de jefe. */
+	private static final double PRIORITY_LEVEL_SCORE = 100_000;
+	/** Penalización de los jefes: se eligen sólo si no hay otro objetivo de su misma prioridad. */
+	private static final double BOSS_PENALTY_SCORE = 1000;
 	private State state = State.IDLE;
 	private String zoneId;
 	private long tick, lastTargetTick;
@@ -290,8 +295,10 @@ public final class FarmController {
 			boolean inSpot = zone.distanceTo(t.pos.x, t.pos.z) <= zone.radius + cfg.farmRadius;
 			boolean huntable = t.entry.kind() == EntityKind.MOB && t.distanceTo(me) <= cfg.mobHuntRadius;
 			if (!inSpot && !huntable) continue;
-			double score = t.distanceTo(me);
-			if (t.entry.isBoss()) score += 1000; // los jefes sólo si no hay otra cosa
+			// la prioridad configurada manda: un objetivo de peor prioridad sólo si no queda ninguno de mejor
+			int priority = plan == null ? SourcePriorities.DEFAULT : plan.targetPriority(ctx, t.model());
+			double score = priority * PRIORITY_LEVEL_SCORE + t.distanceTo(me);
+			if (t.entry.isBoss()) score += BOSS_PENALTY_SCORE; // los jefes sólo si no hay otra cosa de su prioridad
 			if (score < bestScore) {
 				bestScore = score;
 				best = t;

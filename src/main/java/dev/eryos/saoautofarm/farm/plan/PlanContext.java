@@ -18,6 +18,15 @@ public interface PlanContext {
 		return java.util.Set.of();
 	}
 
+	/**
+	 * Prioridad configurada por el jugador para una fuente del item ({@link SourcePriorities#HIGHEST} = primero).
+	 * @param itemKey Item que se quiere conseguir
+	 * @param model Modelo de la fuente
+	 */
+	default int sourcePriority(String itemKey, String model) {
+		return SourcePriorities.DEFAULT;
+	}
+
 	/** Posición XZ del jugador, o null si no se conoce. */
 	default double[] playerPos() {
 		return null;

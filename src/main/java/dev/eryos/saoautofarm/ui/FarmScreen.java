@@ -49,6 +49,18 @@ public final class FarmScreen extends Screen {
 	private static final List<String> route = new ArrayList<>();
 	private static final Map<String, Integer> request = new LinkedHashMap<>();
 	private static String minutes = "";
+	private static String amount = "64";
+
+	/** Alto de cada fila de la sección de prioridades. */
+	private static final int PRIORITY_ROW_H = 20;
+	/** Filas de prioridad que caben como máximo (las demás fuentes no se muestran). */
+	private static final int MAX_PRIORITY_ROWS = 6;
+	/** Ancho de los botones ▲▼ de prioridad. */
+	private static final int PRIORITY_BUTTON_W = 20;
+	/** Fuentes del item seleccionado que se muestran en la sección de prioridades, en orden. */
+	private final List<String> prioritySources = new ArrayList<>();
+	/** Coordenada Y de la primera fila de la sección de prioridades. */
+	private int priorityRowsTop;
 
 	private record Row(String id, String label, String sub, ItemStack icon) {
 	}
@@ -167,7 +179,8 @@ public final class FarmScreen extends Screen {
 			}
 			case RESOURCES -> {
 				amountBox = new EditBox(font, rx, by - 25, 60, 18, Component.literal("cantidad"));
-				amountBox.setValue("64");
+				amountBox.setValue(amount);
+				amountBox.setResponder(new AmountRemember());
 				addRenderableWidget(amountBox);
 				int bw = (rw - 72) / 2;
 				addRenderableWidget(Button.builder(Component.literal("+ Añadir item"), b -> {
@@ -188,9 +201,65 @@ public final class FarmScreen extends Screen {
 				addRenderableWidget(minutesBox);
 				addRenderableWidget(Button.builder(Component.literal("Iniciar plan"), b -> startResources())
 						.bounds(rx + rw - 120, by, 120, 20).build());
+				addPriorityButtons(rx, rw, by);
 			}
 		}
 		refreshRows();
+	}
+
+	/**
+	 * Sección de prioridades del item seleccionado: una fila por fuente (mob o recurso que lo suelta) con botones
+	 * ▲ (más prioridad) y ▼ (menos). Va justo encima de la cantidad.
+	 * @param rx X del panel derecho
+	 * @param rw Ancho del panel derecho
+	 * @param by Y de la fila inferior de botones
+	 */
+	private void addPriorityButtons(int rx, int rw, int by) {
+		prioritySources.clear();
+		if (!bot.ready() || selectedItem == null || bot.sourcePriorities() == null) return;
+		List<String> sorted = bot.sourcePriorities().sortedSources(selectedItem, bot.knownSources(selectedItem));
+		for (int index = 0; index < sorted.size() && index < MAX_PRIORITY_ROWS; index++) prioritySources.add(sorted.get(index));
+		int sectionBottom = by - 40;
+		priorityRowsTop = sectionBottom - prioritySources.size() * PRIORITY_ROW_H;
+		int raiseX = rx + rw - 2 * PRIORITY_BUTTON_W - 4;
+		int lowerX = rx + rw - PRIORITY_BUTTON_W;
+		for (int index = 0; index < prioritySources.size(); index++) {
+			String model = prioritySources.get(index);
+			int y = priorityRowsTop + index * PRIORITY_ROW_H;
+			addRenderableWidget(Button.builder(Component.literal("▲"), new PriorityChange(selectedItem, model, true))
+					.bounds(raiseX, y, PRIORITY_BUTTON_W, 18).build());
+			addRenderableWidget(Button.builder(Component.literal("▼"), new PriorityChange(selectedItem, model, false))
+					.bounds(lowerX, y, PRIORITY_BUTTON_W, 18).build());
+		}
+	}
+
+	/** Botón ▲/▼: cambia la prioridad de una fuente del item y reordena la sección. */
+	private final class PriorityChange implements Button.OnPress {
+		private final String itemKey;
+		private final String model;
+		private final boolean raise;
+
+		PriorityChange(String itemKey, String model, boolean raise) {
+			this.itemKey = itemKey;
+			this.model = model;
+			this.raise = raise;
+		}
+
+		@Override
+		public void onPress(Button button) {
+			if (bot.sourcePriorities() == null) return;
+			if (raise) bot.sourcePriorities().raise(itemKey, model);
+			else bot.sourcePriorities().lower(itemKey, model);
+			rebuildWidgets();
+		}
+	}
+
+	/** Recuerda la cantidad escrita (la pantalla se reconstruye al cambiar de item o de prioridad). */
+	private static final class AmountRemember implements java.util.function.Consumer<String> {
+		@Override
+		public void accept(String value) {
+			amount = value;
+		}
 	}
 
 	private static String fmt(double d) {
@@ -377,8 +446,10 @@ public final class FarmScreen extends Screen {
 		if (mx >= listX && mx < listX + listW && my >= listY && my < listY + listH) {
 			int i = (int) ((my - listY) / ROW_H) + scroll;
 			if (i >= 0 && i < rows.size()) {
-				if (tab == Tab.RESOURCES) selectedItem = rows.get(i).id();
-				else {
+				if (tab == Tab.RESOURCES) {
+					selectedItem = rows.get(i).id();
+					rebuildWidgets(); // la sección de prioridades depende del item
+				} else {
 					selectedZone = rows.get(i).id();
 					if (doubleClick && tab == Tab.ROUTE) route.add(selectedZone);
 				}
@@ -463,7 +534,8 @@ public final class FarmScreen extends Screen {
 					List<Zone> zs = new ResourcePlan(Map.of(selectedItem, 1), Map.of(), 1).candidates(bot, selectedItem);
 					if (zs.isEmpty()) g.text(font, "§cNingún spot conocido en esta dimensión lo da.", rx + 4, ry, white);
 					var me = minecraft.player;
-					for (int i = 0; i < Math.min(6, zs.size()); i++) {
+					int spotsBottom = prioritySources.isEmpty() ? height - 76 : priorityRowsTop - 16;
+					for (int i = 0; i < Math.min(6, zs.size()) && ry < spotsBottom - 11; i++) {
 						Zone z = zs.get(i);
 						double rate = bot.drops().expectedRate(z.models, selectedItem);
 						String info = rate > 0 ? String.format(Locale.ROOT, "%.2f/kill", rate) : "estimado";
@@ -472,9 +544,26 @@ public final class FarmScreen extends Screen {
 						ry += 11;
 					}
 				}
+				renderPriorities(g, rx, white, grey, gold);
 				g.text(font, "Cant.", rx, height - 64, grey);
 				g.text(font, "Minutos máximos por spot:", rx + 64, height - 23, grey);
 			}
+		}
+	}
+
+	/** Filas de la sección de prioridades (los botones ▲▼ son widgets creados en {@link #addPriorityButtons}). */
+	private void renderPriorities(GuiGraphicsExtractor g, int rx, int white, int grey, int gold) {
+		if (prioritySources.isEmpty() || selectedItem == null || bot.sourcePriorities() == null) return;
+		int hidden = bot.knownSources(selectedItem).size() - prioritySources.size();
+		String title = "Prioridad al matar (1 = primero; 2 sólo si no hay de 1…)" + (hidden > 0 ? " §7+" + hidden + " más" : "");
+		g.text(font, title, rx, priorityRowsTop - 12, gold);
+		for (int index = 0; index < prioritySources.size(); index++) {
+			String model = prioritySources.get(index);
+			int y = priorityRowsTop + index * PRIORITY_ROW_H;
+			ItemStack icon = iconFor(model);
+			if (!icon.isEmpty()) g.item(icon, rx, y + 1);
+			int level = bot.sourcePriorities().priority(selectedItem, model);
+			g.text(font, level + ". " + bot.catalog.displayName(model), rx + 20, y + 5, white);
 		}
 	}
 

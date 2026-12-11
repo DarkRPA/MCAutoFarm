@@ -261,6 +261,15 @@ Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
     - Barras de jefe: BetterHud dibuja ahí el panel del jugador (vida 128, nivel, nombre, dinero) con fuentes
       `betterhud:hud_saoworld_*`; fuera de modo combate no hay recargas de skills. Falta un dump EN modo combate.
 
+29. **Prioridad de las fuentes de cada item** (`farm/plan/SourcePriorities`, `SourcePrioritiesTest`): por item y
+    modelo, niveles 1 (primero) a 9; sin configurar = 1 (comportamiento anterior). Se guarda por servidor en
+    `<servidor>/priorities.json` (sólo los ≠ 1). `Plan.targetPriority` (ResourcePlan: la del item pendiente vía
+    `PlanContext.sourcePriority`, implementado en Bot) → `FarmController.pickTarget` puntúa
+    `prioridad × 100000 + distancia (+1000 jefe)`: siempre el mejor nivel a la vista; el siguiente sólo si no queda
+    ninguno. UI: pestaña "Plan por recursos", al seleccionar un item aparece "Prioridad al matar" con sus fuentes
+    (`Bot.knownSources`: aprendidas + catálogo, máx. 6 filas) y botones ▲▼ (`FarmScreen.PriorityChange`).
+    - No afecta a la elección de spot (sigue por tasa esperada / avistamientos de las fuentes).
+
 ## Pendiente
 - **Skills:** pedir un `/saf dump` tras una pelea: comprobar en "Respuestas del servidor" que aparecen líneas
   "tecla N lanzada (efecto <modelo>)" y que las recargas aprendidas tienen sentido. Si no aparecen efectos, buscar

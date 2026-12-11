@@ -156,6 +156,13 @@ public final class ResourcePlan implements Plan {
 		return s;
 	}
 
+	/** Prioridad que el jugador ha dado a esta fuente para el item que se está farmeando ahora. */
+	@Override
+	public int targetPriority(PlanContext ctx, String model) {
+		String item = pendingItem(ctx);
+		return item == null ? SourcePriorities.DEFAULT : ctx.sourcePriority(item, model);
+	}
+
 	@Override
 	public String describe() {
 		return "Recursos: " + wanted.size() + " items";

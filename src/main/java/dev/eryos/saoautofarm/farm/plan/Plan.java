@@ -35,6 +35,16 @@ public interface Plan {
 		return null;
 	}
 
+	/**
+	 * Prioridad del modelo como objetivo ({@link SourcePriorities#HIGHEST} = primero): el farmeo elige siempre entre
+	 * los objetivos de mejor prioridad a la vista y, entre ellos, el más cercano.
+	 * @param ctx Contexto
+	 * @param model Modelo del objetivo
+	 */
+	default int targetPriority(PlanContext ctx, String model) {
+		return SourcePriorities.DEFAULT;
+	}
+
 	/** Texto de progreso para el HUD. */
 	default String progress(PlanContext ctx) {
 		return "";

@@ -62,6 +62,8 @@ public final class Bot implements PlanContext {
 	/** Se llama al entrar a un servidor: cada servidor tiene sus propios datos. */
 	/** Perfiles de combate aprendidos de cada tipo de mob (por servidor). */
 	private dev.eryos.saoautofarm.combat.MobKnowledge mobs;
+	/** Prioridad de las fuentes de cada item (por servidor). */
+	private dev.eryos.saoautofarm.farm.plan.SourcePriorities priorities;
 
 	public void onJoin(Minecraft mc) {
 		ServerData sd = mc.getCurrentServer();
@@ -70,6 +72,7 @@ public final class Bot implements PlanContext {
 		store = new ZoneStore(configDir.resolve(server), cfg, catalog::displayName);
 		learner = new DropLearner(store.drops(), store::markDirty);
 		mobs = dev.eryos.saoautofarm.combat.MobKnowledge.load(configDir.resolve(server).resolve("mobs.json"));
+		priorities = dev.eryos.saoautofarm.farm.plan.SourcePriorities.load(configDir.resolve(server).resolve("priorities.json"));
 		combat = new CombatController(cfg, path, input, scanner, learner, new dev.eryos.saoautofarm.combat.ThreatAssessor(mobs));
 		harvester = new Harvester(cfg, path, input, combat, learner);
 		farm = new FarmController(cfg, scanner, path, combat, harvester);
@@ -198,6 +201,26 @@ public final class Bot implements PlanContext {
 	public double[] playerPos() {
 		var p = Minecraft.getInstance().player;
 		return p == null ? null : new double[]{p.getX(), p.getZ()};
+	}
+
+	@Override
+	public int sourcePriority(String itemKey, String model) {
+		return priorities == null ? dev.eryos.saoautofarm.farm.plan.SourcePriorities.DEFAULT : priorities.priority(itemKey, model);
+	}
+
+	/** Prioridades de las fuentes de cada item (null si no se está en un servidor). */
+	public dev.eryos.saoautofarm.farm.plan.SourcePriorities sourcePriorities() {
+		return priorities;
+	}
+
+	/**
+	 * Todas las fuentes conocidas de un item: las aprendidas (drops vistos) y las estimadas por el catálogo.
+	 * @param itemKey Item
+	 */
+	public java.util.Set<String> knownSources(String itemKey) {
+		java.util.Set<String> sources = new java.util.TreeSet<>(drops().modelsDropping(itemKey));
+		sources.addAll(expectedSources(itemKey));
+		return sources;
 	}
 
 	@Override

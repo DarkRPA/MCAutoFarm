@@ -44,6 +44,9 @@ Al farmear un spot el bot va al punto, ataca/recolecta los objetivos de ese spot
   En el modo 1 el bot no se va: se queda esperando respawns en el punto.
 - **Plan por recursos** (modo 3): elige items aprendidos y cantidad. Se farmean los spots con mayor tasa esperada,
   de uno en uno, hasta conseguir la cantidad pedida (además de lo que ya tenías al empezar).
+  Al seleccionar un item aparece **Prioridad al matar**: sus fuentes (mobs/recursos que lo sueltan) con ▲▼. El bot
+  mata siempre las de prioridad 1 que vea; las de 2 sólo si no queda ninguna de 1, y así sucesivamente. A igual
+  prioridad, la más cercana. Se guarda por servidor (`priorities.json`).
 
 ### Combate
 - Si el bot está activo y recibes daño de un mob se pasa a modo combate; al acabar la amenaza se continúa el plan.
