@@ -58,6 +58,8 @@ public final class CombatController {
 	private static final int HEAL_ITEM_COOLDOWN_TICKS = 60;
 	/** Error de puntería máximo (grados) para lanzar una skill. */
 	private static final float SKILL_MAX_AIM_ERROR = 20f;
+	/** Al acercarse a mano al objetivo, se salta si está más alto que esto respecto a los pies y algo frena. */
+	private static final double STEP_TOWARDS_JUMP_RISE = 0.4;
 	/** Pulsaciones de skill seguidas sin que el servidor devuelva el arma para dar el modo combate por perdido. */
 	private static final int UNANSWERED_PRESSES_FOR_LOST_COMBAT_MODE = 2;
 	/** Error de puntería máximo (grados) para el golpe básico contra un modelo sin hitbox seleccionable. */
@@ -336,11 +338,12 @@ public final class CombatController {
 		status = "Combate: " + target.entry.name() + (target.health() >= 0 ? " " + Math.round(target.health() * 100) + "%" : "")
 				+ " | vida " + Math.round(hp * 100) + "%" + riskText(mc);
 
-		if (dist > cfg.reach) {
+		if (target.reachDistance(mc.player.getEyePosition()) > cfg.reach) {
 			// acercarse andando; el modo combate se activa ya cerca (con el arma en la mano)
 			if (dist < COMBAT_MODE_DISTANCE) prepareCombatMode(mc);
 			path.goTo(target.pos, cfg.reach - 0.6, PathExecutor.ENTITY_MAX_LEVEL_DIFFERENCE);
 			path.tick(mc); // el ejecutor orienta la cámara hacia el camino
+			if (path.status() == PathExecutor.Status.ARRIVED) stepTowardsTarget(mc);
 			if (path.status() == PathExecutor.Status.FAILED) {
 				path.stop();
 				giveUpTarget(mc, "no hay camino");
@@ -374,6 +377,17 @@ public final class CombatController {
 		lastWeaponAction = WeaponCooldownGate.Action.BASIC_ATTACK;
 		ServerFeedbackLog.add("golpe", "ataque básico");
 		registerHit();
+	}
+
+	/**
+	 * El camino da el destino por alcanzado pero el objetivo sigue fuera de alcance (p.ej. un poco más alto o justo
+	 * detrás de un escalón): en vez de quedarse quieto pidiendo el mismo destino cada tick, se camina directo hacia él
+	 * mirándolo, saltando si algo lo impide y el objetivo está por encima.
+	 */
+	private void stepTowardsTarget(Minecraft mc) {
+		InputController.lookAt(mc, target.aimPoint(), 40f);
+		input.forward = true;
+		input.jump = mc.player.horizontalCollision && target.box().minY > mc.player.getY() + STEP_TOWARDS_JUMP_RISE;
 	}
 
 	/**

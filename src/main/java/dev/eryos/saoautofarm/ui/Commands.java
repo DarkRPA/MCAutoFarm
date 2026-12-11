@@ -163,6 +163,8 @@ public final class Commands {
 				cooldownLines.add((slot + 1) + "=" + Math.round(mc.player.getCooldowns().getCooldownPercent(stack, 0f) * 100) + "%");
 			}
 		}
+		out.append("\n== Skills en el HUD (BetterHud)\n").append(dev.eryos.saoautofarm.debug.BetterHudSkillBar.describe(
+				dev.eryos.saoautofarm.debug.BetterHudSkillBar.read(mc))).append('\n');
 		out.append("\n== Barras de jefe (HUD del servidor)\n").append(dev.eryos.saoautofarm.debug.BossBarDump.describe(mc));
 		out.append("recargasHotbar=").append(cooldownLines).append('\n');
 		out.append("skillsEnHotbar=").append(dev.eryos.saoautofarm.control.Actions.hotbarShowsSkills(mc)).append('\n');

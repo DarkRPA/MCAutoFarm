@@ -84,4 +84,19 @@ public final class TrackedEntity {
 	public double distanceTo(Vec3 p) {
 		return pos.distanceTo(p);
 	}
+
+	/**
+	 * Distancia de alcance, como la mide vanilla: desde los ojos del jugador hasta el punto más cercano de la caja de
+	 * la entidad. {@link #distanceTo} mide hasta el ancla del modelo, que puede estar 1,5 bloques por encima del suelo
+	 * del mob: con el mob medio bloque más alto (sobre nieve) daba 2,9 &gt; alcance aunque la hitbox estuviera a 1,7
+	 * y el bot se quedaba pidiendo acercarse sin golpear (dump 11-12 15:50).
+	 * @param eye Posición de los ojos del jugador
+	 */
+	public double reachDistance(Vec3 eye) {
+		AABB bounds = box();
+		double closestX = Math.max(bounds.minX, Math.min(eye.x, bounds.maxX));
+		double closestY = Math.max(bounds.minY, Math.min(eye.y, bounds.maxY));
+		double closestZ = Math.max(bounds.minZ, Math.min(eye.z, bounds.maxZ));
+		return eye.distanceTo(new Vec3(closestX, closestY, closestZ));
+	}
 }

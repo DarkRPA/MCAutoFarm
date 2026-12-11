@@ -285,6 +285,18 @@ Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
     avanza ≥ `pursuitMinSpeed` 0,03 b/t hacia él y se repite `pursuitRequiredSamples` (3) medidas seguidas. Los
     tres umbrales están en el menú de ajustes (Combate). `ThreatAssessor(MobKnowledge, ModConfig)`.
 
+32. **Bloqueo con el mob medio bloque más alto** (dump 11-12 15:50): el combate medía el alcance hasta el ancla del
+    modelo (`TrackedEntity.pos`, ~1,5 por encima del suelo del mob): 2,9 > 2,8 con la hitbox a ~1,7. El A* ya daba
+    el destino por alcanzado → bucle sin golpear. Ahora `TrackedEntity.reachDistance(ojos)` (ojos → punto más
+    cercano de `box()`, como vanilla) en combate y recolección; y si el camino está ARRIVED pero sigue fuera de
+    alcance, `CombatController.stepTowardsTarget` camina directo hacia él (salta si choca y está más alto).
+    - Probable causa de `cerf_noel tiempoMatar=2019`: el tiempo de estos bloqueos contaba como pelea.
+33. **Skills en el HUD de BetterHud** (`debug/BetterHudSkillBar`): el popup de skills va en una barra de jefe con
+    fuentes `betterhud:popup_skill_<clase>_<skill>_image` (icono) + `popup_skill_*_text_*` (tecla). Visto:
+    `swordsman_croissant[2] swordsman_taille_ascendante[3] swordsman_percee_azur[4] swordsman_tempete_celeste[5]
+    swordsman_recul_tranchant[⇧]`. Se registra cada cambio ("hudSkills" en el log) y sale en el dump. Pendiente:
+    ver en un dump tras lanzar skills cómo se marca la recarga y usarlo en `SkillCaster` (confirmación/recargas).
+
 ## Pendiente
 - **Skills:** pedir un `/saf dump` tras una pelea: comprobar en "Respuestas del servidor" que aparecen líneas
   "tecla N lanzada (efecto <modelo>)" y que las recargas aprendidas tienen sentido. Si no aparecen efectos, buscar

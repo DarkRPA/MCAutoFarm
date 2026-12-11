@@ -103,6 +103,7 @@ public final class Bot implements PlanContext {
 		if (!ready() || mc.player == null || mc.level == null) return;
 		tick++;
 		dev.eryos.saoautofarm.debug.ServerFeedbackLog.setTick(tick);
+		dev.eryos.saoautofarm.debug.BetterHudSkillBar.logChanges(mc); // averiguar cómo muestra el HUD las recargas
 		String dim = mc.level.dimension().identifier().toString();
 		if (!dim.equals(dimension)) {
 			// cambio de dimensión: los spots son otros
