@@ -237,6 +237,16 @@ Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
       la pelea salía perdida → se evitaba siempre y nunca se aprendía. `MobKnowledge.profileForEstimate` supone
       el tiempo medio de los tipos ya matados (sin modificar lo aprendido). Test: `MobKnowledgeEstimateTest`.
 
+26. **Sin golpes básicos** (dump 11-12 13:04): en `engage` la skill iba siempre primero y salía con `return`; con
+    las 8 teclas "sin confirmar" venciendo a la vez (cada 80 t, una cada 4 t) ocupaban todos los huecos de la
+    recarga del arma → 0 golpes. Ahora se alternan (`lastWeaponAction`): si el golpe es posible y la última acción
+    fue una skill, toca golpe. Los golpes se registran en el log del dump ("golpe"; log ampliado a 120 entradas).
+    - En ese dump ninguna pulsación de skill provocó la recarga del arma (8 seguidas sin respuesta) → las skills
+      siguen sin señal de confirmación fiable: no se aprende su recarga y se pulsan a ciegas cada 80 t.
+    - `/saf dump` incluye "== Barras de jefe" (`debug/BossBarDump`, `mixin/BossHealthOverlayAccessor`): texto,
+      progreso, códigos de glifos y componente de cada barra. Objetivo: ver si BetterHud dibuja ahí las recargas
+      de las skills para leerlas directamente. Pendiente de un dump con skills en recarga.
+
 ## Pendiente
 - **Skills:** pedir un `/saf dump` tras una pelea: comprobar en "Respuestas del servidor" que aparecen líneas
   "tecla N lanzada (efecto <modelo>)" y que las recargas aprendidas tienen sentido. Si no aparecen efectos, buscar

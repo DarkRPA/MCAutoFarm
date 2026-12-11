@@ -10,7 +10,7 @@ import java.util.List;
  * {@code /saf dump}.
  */
 public final class ServerFeedbackLog {
-	private static final int MAX_ENTRIES = 40;
+	private static final int MAX_ENTRIES = 120;
 	private static final ArrayDeque<String> ENTRIES = new ArrayDeque<>();
 	private static long currentTick;
 

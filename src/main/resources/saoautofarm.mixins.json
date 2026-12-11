@@ -3,6 +3,7 @@
 	"package": "dev.eryos.saoautofarm.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"BossHealthOverlayAccessor",
 		"ClientPacketListenerMixin",
 		"DownloadedPackSourceMixin",
 		"ItemDisplayAccessor"

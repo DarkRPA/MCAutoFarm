@@ -11,6 +11,7 @@ import dev.eryos.saoautofarm.drops.DropLearner;
 import dev.eryos.saoautofarm.path.PathExecutor;
 import dev.eryos.saoautofarm.path.WorldGrid;
 import dev.eryos.saoautofarm.util.Items2;
+import dev.eryos.saoautofarm.debug.ServerFeedbackLog;
 import dev.eryos.saoautofarm.util.Latency;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -83,6 +84,8 @@ public final class CombatController {
 	private final SkillCaster skills;
 	/** Recarga global del arma del servidor: limita golpes y skills. */
 	private final WeaponCooldownGate weaponCooldown = new WeaponCooldownGate();
+	/** Última acción con el arma (golpe o skill), para alternarlas. */
+	private WeaponCooldownGate.Action lastWeaponAction = WeaponCooldownGate.Action.NONE;
 	/** true si el último engage vino de un ataque recibido (defensa) y no del farmeo. */
 	private boolean defensive;
 	private String status = "";
@@ -345,18 +348,28 @@ public final class CombatController {
 		float err = InputController.lookAt(mc, target.aimPoint(), 40f);
 		if (!prepareCombatMode(mc)) return;
 
+		// golpe básico en cuanto acaba la recarga del arma del servidor (si el servidor no la usa, en el tick de carga
+		// vanilla óptima) y el objetivo está bajo la mira, sin esperar a centrarlo
+		boolean basicAttackPossible = cfg.basicAttack && basicAttackReady(mc) && aimedAtTarget(mc, err);
+		// skills y golpes se alternan: antes la skill iba siempre primero y, con varias teclas listas a la vez,
+		// ocupaba todos los huecos de la recarga del arma y no había ningún golpe básico (dump 11-12 13:04)
+		boolean skillTurn = !basicAttackPossible || lastWeaponAction != WeaponCooldownGate.Action.SKILL;
 		// las skills se lanzan hacia donde se mira: basta con estar encarado al objetivo
-		if (err <= SKILL_MAX_AIM_ERROR && skills.tryCast(mc, tick)) {
+		if (skillTurn && err <= SKILL_MAX_AIM_ERROR && skills.tryCast(mc, tick)) {
+			lastWeaponAction = WeaponCooldownGate.Action.SKILL;
 			registerHit();
 			return;
 		}
-		// golpe básico en cuanto acaba la recarga del arma del servidor (si el servidor no la usa, en el tick de carga
-		// vanilla óptima) y el objetivo está bajo la mira, sin esperar a centrarlo
-		if (cfg.basicAttack && basicAttackReady(mc) && aimedAtTarget(mc, err)) {
-			Actions.clickAttack(mc);
-			weaponCooldown.onAction(WeaponCooldownGate.Action.BASIC_ATTACK, tick, Latency.roundTripTicks(mc));
-			registerHit();
-		}
+		if (basicAttackPossible) basicAttack(mc);
+	}
+
+	/** Golpe básico: click de ataque y registro en la puerta de la recarga del arma. */
+	private void basicAttack(Minecraft mc) {
+		Actions.clickAttack(mc);
+		weaponCooldown.onAction(WeaponCooldownGate.Action.BASIC_ATTACK, tick, Latency.roundTripTicks(mc));
+		lastWeaponAction = WeaponCooldownGate.Action.BASIC_ATTACK;
+		ServerFeedbackLog.add("golpe", "ataque básico");
+		registerHit();
 	}
 
 	/**
