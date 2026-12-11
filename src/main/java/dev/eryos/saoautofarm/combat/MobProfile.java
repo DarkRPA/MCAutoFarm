@@ -7,6 +7,10 @@ package dev.eryos.saoautofarm.combat;
 public final class MobProfile {
 	/** Peso de cada observación nueva en las medias móviles. */
 	private static final double LEARNING_RATE = 0.3;
+	/** Muertes medidas a partir de las cuales se limitan las medidas anómalas del tiempo para matar. */
+	private static final int MIN_KILLS_TO_LIMIT_OUTLIERS = 3;
+	/** Máximo que una medida puede superar al tiempo aprendido (multiplicador). */
+	private static final double MAX_KILL_TIME_GROWTH = 2.0;
 
 	/** Daño medio por golpe recibido (puntos de vida). */
 	public double damagePerHit = 2.0;
@@ -64,8 +68,15 @@ public final class MobProfile {
 		return copy;
 	}
 
+	/**
+	 * Registra cuánto se ha tardado en matar uno. Con varias muertes ya medidas, una medida anómala (pelea
+	 * interrumpida, sin skills...) se limita a {@link #MAX_KILL_TIME_GROWTH} veces lo aprendido: una sola pelea larga
+	 * disparó cerf_noel de 39 a 706 ticks y la estimación pasó a evitar peleas contra un único ciervo.
+	 * @param ticks Ticks desde el primer golpe hasta su muerte
+	 */
 	public void recordKill(double ticks) {
-		ticksToKill = kills == 0 ? ticks : blend(ticksToKill, ticks);
+		double observed = kills >= MIN_KILLS_TO_LIMIT_OUTLIERS ? Math.min(ticks, ticksToKill * MAX_KILL_TIME_GROWTH) : ticks;
+		ticksToKill = kills == 0 ? observed : blend(ticksToKill, observed);
 		kills++;
 	}
 

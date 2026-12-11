@@ -50,6 +50,11 @@ public final class SkillCaster {
 	/** Mayor id de entidad ya examinada al buscar efectos de skills (los ids crecen con cada entidad nueva). */
 	private int effectBaselineEntityId;
 	private int casts, confirmations, restores;
+	/**
+	 * Pulsaciones seguidas a las que el servidor no ha respondido devolviendo el arma. En modo combate siempre la
+	 * devuelve; si deja de hacerlo, el servidor ha salido del modo combate (las teclas sólo cambian de item).
+	 */
+	private int consecutiveUnansweredPresses;
 
 	/**
 	 * @param weaponCooldown Recarga global del arma: no se pulsa ninguna skill mientras dura (el servidor la ignoraría)
@@ -123,6 +128,7 @@ public final class SkillCaster {
 			mc.getConnection().send(new ServerboundSetCarriedItemPacket(weaponSlotToRestore));
 			weaponSlotToRestore = -1;
 			restores++;
+			consecutiveUnansweredPresses++;
 		}
 		if (!scheduler.hasPendingPress()) return;
 		detectSkillEffects(mc, tick);
@@ -135,7 +141,19 @@ public final class SkillCaster {
 	 * @param slot Slot fijado por el servidor
 	 */
 	public void onServerSelectedSlot(int slot) {
-		if (slot == weaponSlotToRestore) weaponSlotToRestore = -1;
+		if (slot != weaponSlotToRestore) return;
+		weaponSlotToRestore = -1;
+		consecutiveUnansweredPresses = 0;
+	}
+
+	/** Pulsaciones de skill seguidas sin que el servidor devolviera el arma (señal de que no está en modo combate). */
+	public int consecutiveUnansweredPresses() {
+		return consecutiveUnansweredPresses;
+	}
+
+	/** Se ha corregido el modo combate: se empieza a contar de nuevo. */
+	public void clearUnansweredPresses() {
+		consecutiveUnansweredPresses = 0;
 	}
 
 	/**

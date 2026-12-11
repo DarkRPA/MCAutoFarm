@@ -58,6 +58,8 @@ public final class CombatController {
 	private static final int HEAL_ITEM_COOLDOWN_TICKS = 60;
 	/** Error de puntería máximo (grados) para lanzar una skill. */
 	private static final float SKILL_MAX_AIM_ERROR = 20f;
+	/** Pulsaciones de skill seguidas sin que el servidor devuelva el arma para dar el modo combate por perdido. */
+	private static final int UNANSWERED_PRESSES_FOR_LOST_COMBAT_MODE = 2;
 	/** Error de puntería máximo (grados) para el golpe básico contra un modelo sin hitbox seleccionable. */
 	private static final float BASIC_ATTACK_MAX_AIM_ERROR = 12f;
 	/** Cada cuántos ticks se recalcula el tramo de huida (rutas cortas que se actualizan a menudo). */
@@ -259,6 +261,7 @@ public final class CombatController {
 		removeExpiredIgnores();
 		threats.tick(mc, scanner, tick);
 		skills.tick(mc, tick);
+		detectLostCombatMode(mc);
 		restoreSlotAfterHealing(mc);
 		trimRecentHits();
 		if (phase == Phase.IDLE) {
@@ -314,6 +317,7 @@ public final class CombatController {
 			TrackedEntity other = (tick - lastDamageTick < 40) ? scanner.nearest(mc.player.position(), EntityKind.MOB, 6) : null;
 			if (other != null && !isIgnored(other)) {
 				target = other;
+				targetFirstHitTick = -1; // el tiempo para matarlo empieza en su primer golpe, no en el del anterior
 				startChase();
 			} else {
 				finish();
@@ -645,6 +649,19 @@ public final class CombatController {
 		}
 		combatMode.turnOn(mc, tick);
 		return false;
+	}
+
+	/**
+	 * En modo combate el servidor devuelve la espada tras cada pulsación de skill. Si deja de hacerlo varias veces
+	 * seguidas, el servidor ha salido del modo combate por su cuenta (el bot lo seguía dando por activo y pulsaba
+	 * skills que sólo cambiaban de item: dump 11-12 13:26). Se olvida lo supuesto para volver a activarlo.
+	 */
+	private void detectLostCombatMode(Minecraft mc) {
+		if (skills.consecutiveUnansweredPresses() < UNANSWERED_PRESSES_FOR_LOST_COMBAT_MODE) return;
+		skills.clearUnansweredPresses();
+		if (!combatMode.isOn(mc)) return;
+		combatMode.forget();
+		ServerFeedbackLog.add("modoCombate", "el servidor no devuelve el arma: modo combate perdido, se reactiva");
 	}
 
 	/** ¿Está activo el modo combate? */

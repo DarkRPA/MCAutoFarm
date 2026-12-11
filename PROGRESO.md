@@ -250,6 +250,17 @@ Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
 27. **`/saf estimacion`** (`ui/FightEstimationCommand`): alterna `preventiveRetreat` y lo guarda en config.json.
     Desactivada: `wouldWin` siempre true y sin huida preventiva; la huida por vida baja (`retreatHealthRatio`) sigue.
 
+28. **Modo combate perdido sin enterarse** (dump 11-12 13:26): `CombatModeTracker` sólo recuerda sus propios
+    clics; el servidor salió del modo combate y el bot siguió pulsando skills que sólo cambiaban de item (381 "no
+    devolvió el arma", ningún `slotForzado`). Señal fiable: en modo combate el servidor devuelve la espada tras cada
+    pulsación. `SkillCaster.consecutiveUnansweredPresses` ≥ 2 → `CombatController.detectLostCombatMode` olvida el
+    modo y `prepareCombatMode` lo reactiva (log "modoCombate").
+    - `MobProfile.recordKill`: con ≥ 3 muertes una medida se limita a 2× lo aprendido (cerf_noel pasó de 39 a 706
+      ticks y la estimación evitaba ciervos solos). `targetFirstHitTick` se reinicia al cambiar a otro agresor.
+      Los perfiles ya inflados no se corrigen solos del todo: `/saf olvidar cerf_noel`.
+    - Barras de jefe: BetterHud dibuja ahí el panel del jugador (vida 128, nivel, nombre, dinero) con fuentes
+      `betterhud:hud_saoworld_*`; fuera de modo combate no hay recargas de skills. Falta un dump EN modo combate.
+
 ## Pendiente
 - **Skills:** pedir un `/saf dump` tras una pelea: comprobar en "Respuestas del servidor" que aparecen líneas
   "tecla N lanzada (efecto <modelo>)" y que las recargas aprendidas tienen sentido. Si no aparecen efectos, buscar
