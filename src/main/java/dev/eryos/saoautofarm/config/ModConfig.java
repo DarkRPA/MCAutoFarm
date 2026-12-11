@@ -67,6 +67,10 @@ public final class ModConfig {
 	/** Radio alrededor del jugador en el que se buscan objetivos al farmear un spot. */
 	@Setting(category = "Farmeo", label = "Radio de farmeo", description = "Radio alrededor del jugador en el que se buscan objetivos en un spot.", min = 4, max = 256)
 	public double farmRadius = 24;
+	@Setting(category = "Farmeo", label = "Coste de subir (elegir objetivo)", description = "Al elegir el objetivo más cercano, cada bloque que esté más alto cuenta como estos bloques de recorrido (subir suele exigir rodeos).", min = 0.0, max = 20.0)
+	public double targetClimbWeight = 3;
+	@Setting(category = "Farmeo", label = "Coste de bajar (elegir objetivo)", description = "Al elegir el objetivo más cercano, cada bloque que esté más bajo cuenta como estos bloques de recorrido.", min = 0.0, max = 20.0)
+	public double targetDescentWeight = 1;
 
 	// --- combate
 	@Setting(category = "Combate", label = "Vida para huir", description = "Fracción de vida por debajo de la que se huye (0,25 = 25 %).", min = 0, max = 1)

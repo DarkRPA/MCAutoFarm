@@ -297,7 +297,9 @@ public final class FarmController {
 			if (!inSpot && !huntable) continue;
 			// la prioridad configurada manda: un objetivo de peor prioridad sólo si no queda ninguno de mejor
 			int priority = plan == null ? SourcePriorities.DEFAULT : plan.targetPriority(ctx, t.model());
-			double score = priority * PRIORITY_LEVEL_SCORE + t.distanceTo(me);
+			double travelCost = TravelCostEstimate.estimate(me.x, me.y, me.z, t.pos.x, targetFeetY(t), t.pos.z,
+					cfg.targetClimbWeight, cfg.targetDescentWeight);
+			double score = priority * PRIORITY_LEVEL_SCORE + travelCost;
 			if (t.entry.isBoss()) score += BOSS_PENALTY_SCORE; // los jefes sólo si no hay otra cosa de su prioridad
 			if (score < bestScore) {
 				bestScore = score;
@@ -305,6 +307,14 @@ public final class FarmController {
 			}
 		}
 		return best;
+	}
+
+	/**
+	 * Altura de los pies del objetivo: la base de su caja (hitbox o huesos). {@code pos} es el ancla del modelo, que
+	 * puede estar más de un bloque por encima y haría parecer que el mob está más alto.
+	 */
+	private static double targetFeetY(TrackedEntity target) {
+		return target.box().minY;
 	}
 
 	private void removeExpiredBlacklist() {

@@ -314,6 +314,12 @@ Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
     Tests: `SnowPathfindingTest.ledgeWithOnlyALongDrop…`, `escapeModeStillPrefersAHarmlessRoute`.
     - No corregido: por qué se pasó del final del camino y cayó al hueco (2 bloques por debajo del último nodo).
 
+36. **Elección de objetivo según el trayecto, no la línea recta** (`farm/TravelCostEstimate`,
+    `TravelCostEstimateTest`): `FarmController.pickTarget` puntuaba con la distancia 3D al ancla del modelo, así que
+    un mob 20 bloques más arriba parecía "al lado". Ahora: horizontal + subida × `targetClimbWeight` (3) + bajada ×
+    `targetDescentWeight` (1), con la altura de los pies del objetivo (`box().minY`). Ambos en ajustes → Farmeo.
+    La prioridad por item (punto 29) sigue mandando por encima.
+
 ## Pendiente
 - **Skills:** pedir un `/saf dump` tras una pelea: comprobar en "Respuestas del servidor" que aparecen líneas
   "tecla N lanzada (efecto <modelo>)" y que las recargas aprendidas tienen sentido. Si no aparecen efectos, buscar
