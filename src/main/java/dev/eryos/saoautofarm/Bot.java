@@ -48,6 +48,8 @@ public final class Bot implements PlanContext {
 	private int lastZonesVersion = -1;
 	private String lastMapDim = "";
 	public boolean openMenuNextTick;
+	/** Abrir el menú de ajustes en el próximo tick (desde un comando: el chat se cierra después). */
+	public boolean openSettingsNextTick;
 
 	public static Bot get() {
 		if (instance == null) instance = new Bot();

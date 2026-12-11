@@ -40,6 +40,10 @@ public class SaoAutoFarm implements ClientModInitializer {
 				bot.openMenuNextTick = false;
 				FarmScreen.open(mc);
 			}
+			if (bot.openSettingsNextTick && mc.gui.screen() == null) {
+				bot.openSettingsNextTick = false;
+				mc.gui.setScreen(new dev.eryos.saoautofarm.ui.ConfigScreen(null));
+			}
 			while (stopAll.consumeClick()) bot.stopAll(mc);
 			bot.endTick(mc);
 		});

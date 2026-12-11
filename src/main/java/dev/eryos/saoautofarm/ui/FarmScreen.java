@@ -106,6 +106,8 @@ public final class FarmScreen extends Screen {
 		}
 		addRenderableWidget(Button.builder(Component.literal("§cDetener todo"), b -> bot.stopAll(minecraft))
 				.bounds(w - 100, 6, 90, 20).build());
+		addRenderableWidget(Button.builder(Component.literal("Ajustes"), new OpenSettings())
+				.bounds(w - 166, 6, 62, 20).build());
 
 		searchBox = new EditBox(font, listX, 32, listW - 74, 18, Component.literal("Buscar"));
 		searchBox.setHint(Component.literal("Buscar..."));
@@ -230,6 +232,14 @@ public final class FarmScreen extends Screen {
 					.bounds(raiseX, y, PRIORITY_BUTTON_W, 18).build());
 			addRenderableWidget(Button.builder(Component.literal("▼"), new PriorityChange(selectedItem, model, false))
 					.bounds(lowerX, y, PRIORITY_BUTTON_W, 18).build());
+		}
+	}
+
+	/** Botón Ajustes: abre el menú de ajustes (al cerrarlo se vuelve a este). */
+	private final class OpenSettings implements Button.OnPress {
+		@Override
+		public void onPress(Button button) {
+			minecraft.gui.setScreen(new ConfigScreen(FarmScreen.this));
 		}
 	}
 

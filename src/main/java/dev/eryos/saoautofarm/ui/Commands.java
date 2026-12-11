@@ -32,6 +32,7 @@ public final class Commands {
 				.then(literal("pathdebug").executes(new dev.eryos.saoautofarm.debug.PathDebugCommand()))
 				.then(literal("verpath").executes(new dev.eryos.saoautofarm.debug.PathViewCommand()))
 				.then(literal("estimacion").executes(new FightEstimationCommand()))
+				.then(literal("ajustes").executes(new OpenSettingsCommand()))
 				.then(literal("stop").executes(c -> {
 					Bot.get().stopAll(Minecraft.getInstance());
 					return msg(c.getSource(), "Detenido.");

@@ -270,6 +270,14 @@ Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
     (`Bot.knownSources`: aprendidas + catálogo, máx. 6 filas) y botones ▲▼ (`FarmScreen.PriorityChange`).
     - No afecta a la elección de spot (sigue por tasa esperada / avistamientos de las fuentes).
 
+30. **Menú de ajustes** (`ui/ConfigScreen`, `config/Setting`, `config/ConfigSettings`, `ConfigSettingsTest`):
+    botón "Ajustes" en el menú principal y `/saf ajustes`. Se genera por reflexión de los campos de `ModConfig`
+    con `@Setting(category, label, description, min, max, listSize, appliesOnRejoin)`: un ajuste nuevo sólo hay
+    que anotarlo. Booleanos = botón Sí/No; números, texto y listas (separadas por comas) = caja de texto validada
+    (etiqueta en rojo si no es válido). Guardar aplica todo y escribe config.json sólo si todo es válido; "Valores
+    por defecto" rellena los controles sin guardar. `appliesOnRejoin` (marcados con *): las recargas de skills,
+    que `SkillScheduler` lee al crearse en `onJoin`. `configVersion` no es editable.
+
 ## Pendiente
 - **Skills:** pedir un `/saf dump` tras una pelea: comprobar en "Respuestas del servidor" que aparecen líneas
   "tecla N lanzada (efecto <modelo>)" y que las recargas aprendidas tienen sentido. Si no aparecen efectos, buscar
