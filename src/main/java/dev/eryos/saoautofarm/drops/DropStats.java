@@ -125,11 +125,33 @@ public final class DropStats {
 	}
 
 	/** Modelos que han soltado el item alguna vez. */
+	/** Muertes a partir de las cuales una tasa de drop muy baja se considera ruido de aprendizaje. */
+	public static final int RELIABLE_SAMPLE_KILLS = 20;
+	/** Tasa de drop mínima para que un modelo cuente como fuente de un item (con muestra suficiente). */
+	public static final double MIN_SOURCE_DROP_RATE = 0.03;
+
+	/**
+	 * Modelos que sueltan el item de forma fiable. Se descartan los que lo soltaron de forma anecdótica con muchas
+	 * muertes registradas: suelen ser errores de atribución (dump 11-12 17:53: madera de abeto apuntada 1 vez en 113
+	 * ciervos hacía que el plan de madera persiguiera ciervos).
+	 */
 	public List<String> modelsDropping(String itemKey) {
-		List<String> res = new ArrayList<>();
-		models.forEach((m, s) -> {
-			if (s.items.containsKey(itemKey)) res.add(m);
-		});
-		return res;
+		List<String> result = new ArrayList<>();
+		for (Map.Entry<String, ModelStat> model : models.entrySet()) {
+			ItemStat item = model.getValue().items.get(itemKey);
+			if (item != null && isReliableSource(item.timesDropped, model.getValue().kills)) result.add(model.getKey());
+		}
+		return result;
+	}
+
+	/**
+	 * @param timesDropped Veces que el modelo soltó el item
+	 * @param kills Muertes/recolecciones registradas del modelo
+	 * @return true si la tasa de drop no es ruido: muestra pequeña o tasa de al menos {@link #MIN_SOURCE_DROP_RATE}
+	 */
+	public static boolean isReliableSource(int timesDropped, int kills) {
+		if (timesDropped <= 0) return false;
+		if (kills < RELIABLE_SAMPLE_KILLS) return true;
+		return (double) timesDropped / kills >= MIN_SOURCE_DROP_RATE;
 	}
 }

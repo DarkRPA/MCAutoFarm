@@ -40,6 +40,10 @@ public final class DropLearner {
 	private boolean windowResource;
 	private Map<String, Integer> windowBaseline;
 	private long windowEnd;
+	/** Tick desde el que cuenta la ventana abierta (último golpe al mob o primer golpe al recurso). */
+	private long windowStartTick;
+	private long lastResourceHitTick = Long.MIN_VALUE;
+	private long lastMobDeathTick = Long.MIN_VALUE;
 
 	public DropLearner(DropStats stats, Runnable onChange) {
 		this.stats = stats;
@@ -48,6 +52,7 @@ public final class DropLearner {
 
 	public void onHit(TrackedEntity t, long tick) {
 		if (t == null) return;
+		if (t.entry.kind() == EntityKind.RESOURCE) lastResourceHitTick = tick;
 		engaged.put(t, tick);
 		inventoryAtLastHit.put(t, lastInventory);
 	}
@@ -73,7 +78,7 @@ public final class DropLearner {
 					res = e.getKey();
 				}
 			}
-			if (res != null) openWindow(res.model(), true, lastInventory, tick + RESOURCE_QUIET_TICKS);
+			if (res != null) openWindow(res.model(), true, lastInventory, best, tick + RESOURCE_QUIET_TICKS);
 		}
 
 		Iterator<Map.Entry<TrackedEntity, Long>> it = engaged.entrySet().iterator();
@@ -82,11 +87,12 @@ public final class DropLearner {
 			TrackedEntity t = e.getKey();
 			if (!t.alive()) {
 				it.remove();
+				if (t.entry.kind() == EntityKind.MOB) lastMobDeathTick = tick;
 				Map<String, Integer> baseline = inventoryAtLastHit.remove(t);
 				if (t.pos.distanceTo(player.position()) > 16 || baseline == null || baseline.isEmpty()) continue;
 				if (windowModel != null && windowModel.equals(t.model())) continue; // ya se está midiendo
 				if (windowModel != null) closeWindow(player, lastInventory);
-				openWindow(t.model(), false, baseline, tick + MOB_WINDOW_TICKS);
+				openWindow(t.model(), false, baseline, e.getValue(), tick + MOB_WINDOW_TICKS);
 			} else if (tick - e.getValue() > ENGAGE_MEMORY_TICKS) {
 				it.remove();
 				inventoryAtLastHit.remove(t);
@@ -98,10 +104,12 @@ public final class DropLearner {
 	/**
 	 * Abre la ventana de medición de un drop.
 	 * @param baseline Inventario de referencia (antes de que llegara el drop)
+	 * @param startTick Tick del inventario de referencia
 	 * @param end Tick en el que se cierra la ventana
 	 */
-	private void openWindow(String model, boolean resource, Map<String, Integer> baseline, long end) {
+	private void openWindow(String model, boolean resource, Map<String, Integer> baseline, long startTick, long end) {
 		windowModel = model;
+		windowStartTick = startTick;
 		windowResource = resource;
 		windowBaseline = baseline;
 		windowEnd = end;
@@ -115,7 +123,22 @@ public final class DropLearner {
 		return false;
 	}
 
+	/**
+	 * ¿Se mezclan en la ventana ganancias de otra fuente? Una ventana de mob en la que se golpeó un recurso, o una de
+	 * recurso cerca de la muerte de un mob (sus drops se recogen segundos después), mezclaría los drops de ambos.
+	 */
+	private boolean windowMixesSources() {
+		if (windowResource) return lastMobDeathTick >= windowStartTick - MOB_WINDOW_TICKS;
+		return lastResourceHitTick >= windowStartTick;
+	}
+
 	private void closeWindow(Player player, Map<String, Integer> now) {
+		if (windowMixesSources()) {
+			// no se puede saber qué vino de cada fuente: se descarta la medición en lugar de aprender mal
+			windowModel = null;
+			windowBaseline = null;
+			return;
+		}
 		Map<String, Integer> gained = new HashMap<>();
 		for (Map.Entry<String, Integer> itemCount : now.entrySet()) {
 			int difference = itemCount.getValue() - windowBaseline.getOrDefault(itemCount.getKey(), 0);

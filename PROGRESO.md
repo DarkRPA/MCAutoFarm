@@ -365,6 +365,14 @@ Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
     cuenta ataques en los primeros `spawnGraceSeconds` (8) desde `firstSeenTick`, y los modelos de
     `harvestSpawnMobs` nunca se abandonan por no recibir daño (`CombatController.isKnownHarvestSpawn`).
 
+43. **El plan de madera perseguía ciervos** (dump 11-12 17:53; drops.json del usuario: `cerf_noel` con
+    `bois_sapin_noel` 1 vez en 113 muertes, `sapin_noel` con `viande_renne` 1 en 18). Causa: ventanas de
+    aprendizaje de drops mezcladas (madera talada durante la ventana de 6 s tras matar un ciervo). Arreglos:
+    - `DropStats.modelsDropping` sólo devuelve fuentes fiables (`isReliableSource`: con ≥ 20 muertes, tasa ≥ 3 %).
+      Test `DropSourceReliabilityTest`. Corrige ya los datos contaminados del usuario sin borrarlos.
+    - `DropLearner.windowMixesSources`: se descarta la medición de un mob si se golpeó un recurso desde su último
+      golpe, y la de un recurso si murió un mob hasta 6 s antes de empezar.
+
 ## Pendiente
 - **Skills:** pedir un `/saf dump` tras una pelea: comprobar en "Respuestas del servidor" que aparecen líneas
   "tecla N lanzada (efecto <modelo>)" y que las recargas aprendidas tienen sentido. Si no aparecen efectos, buscar
