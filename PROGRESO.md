@@ -325,6 +325,19 @@ Hecho y con tests (39): catálogo, escáner, spots por rejilla, JourneyMap, A*, 
     (declarado en fabric.mod.json), ambos generados con `tools/generate_cover.py <versión>` (PIL + fuentes Inter
     del sistema; diseño original, sin logos de terceros). Tag git local `v0.2.0`.
 
+38. **Mobs de decorado junto a NPC** (dump 11-12 16:40: 4 `cerf_noel` tirando del trineo de un NPC `mannequin`;
+    el bot los perseguía porque sueltan el item buscado). Dos reglas:
+    - `detect/DecorativeMobRule` (+test): en `EntityScanner.scan` los mobs a ≤ `decorativeNpcRadius` (8, 0 = off) en
+      horizontal y ≤ 4 en vertical de una entidad `Mannequin` o de un modelo NPC quedan `TrackedEntity.decorative`.
+    - `combat/NoDamageDetector` (+test): tras `attacksWithoutDamageLimit` (2) ataques (`registerHit`) sin señal de
+      daño, `scanner.markDecorative` (para la sesión) y se cambia de objetivo. Señales: la vida baja (si es legible) o
+      cambia `TrackedEntity.tintSignature()` (DYED_COLOR / CUSTOM_MODEL_DATA de los huesos: ModelEngine tiñe de rojo
+      al recibir daño). Como los mobs de ModelEngine dan `vida=?`, sólo se aplica si la vida es legible o si ya se
+      vio el tinte de daño en la sesión (si el servidor no tiñe, nunca abandona mobs reales). SIN VERIFICAR en juego
+      que el servidor tiña los huesos: mirar `tinteDañoConfirmado` en el dump.
+    - Los decorativos no son objetivos, no crean spots, no cuentan como amenaza ni para huir (`farmable()`,
+      `isRealMob()`, `nearest`). El dump los marca `DECORATIVO`.
+
 ## Pendiente
 - **Skills:** pedir un `/saf dump` tras una pelea: comprobar en "Respuestas del servidor" que aparecen líneas
   "tecla N lanzada (efecto <modelo>)" y que las recargas aprendidas tienen sentido. Si no aparecen efectos, buscar

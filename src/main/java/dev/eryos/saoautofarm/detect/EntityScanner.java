@@ -11,6 +11,7 @@ import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.Interaction;
+import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -34,6 +35,8 @@ public final class EntityScanner {
 
 	private final EntityCatalog catalog;
 	private final Map<String, TrackedEntity> tracked = new LinkedHashMap<>();
+	/** Entidades que no recibieron daño al atacarlas: decorado aunque no haya un NPC al lado. */
+	private final java.util.Set<String> confirmedDecorative = new java.util.HashSet<>();
 	private long tick;
 
 	public EntityScanner(EntityCatalog catalog) {
@@ -58,7 +61,11 @@ public final class EntityScanner {
 		return !(e instanceof Display) && !(e instanceof Player) && !(e instanceof ItemEntity) && !(e instanceof ExperienceOrb);
 	}
 
-	public void scan(ClientLevel level, long gameTick) {
+	/**
+	 * Escanea las entidades del mundo y agrupa los modelos.
+	 * @param decorativeNpcRadius Radio alrededor de los NPC en el que los mobs se marcan como decorativos (0 = nunca)
+	 */
+	public void scan(ClientLevel level, long gameTick, double decorativeNpcRadius) {
 		tick = gameTick;
 		List<Entity> candidates = new ArrayList<>();
 		Map<String, List<Display.ItemDisplay>> byRoot = new LinkedHashMap<>();
@@ -117,6 +124,29 @@ public final class EntityScanner {
 
 		tracked.clear();
 		tracked.putAll(seen);
+		markDecorativeMobs(candidates, decorativeNpcRadius);
+	}
+
+	/** Marca los mobs que están junto a un NPC (entidad mannequin o modelo de NPC). */
+	private void markDecorativeMobs(List<Entity> candidates, double decorativeNpcRadius) {
+		List<DecorativeMobRule.NpcPosition> npcs = new ArrayList<>();
+		for (Entity candidate : candidates) {
+			if (candidate instanceof Mannequin) {
+				npcs.add(new DecorativeMobRule.NpcPosition(candidate.getX(), candidate.getY(), candidate.getZ()));
+			}
+		}
+		for (TrackedEntity entity : tracked.values()) {
+			if (entity.entry.kind() == EntityKind.NPC) {
+				npcs.add(new DecorativeMobRule.NpcPosition(entity.pos.x, entity.box().minY, entity.pos.z));
+			}
+		}
+		for (TrackedEntity entity : tracked.values()) {
+			boolean isMob = entity.entry.kind() == EntityKind.MOB;
+			entity.decorative = isMob && confirmedDecorative.contains(entity.key);
+			if (entity.decorative) continue;
+			entity.decorative = isMob && DecorativeMobRule.isNextToAnNpc(entity.pos.x, entity.box().minY,
+					entity.pos.z, npcs, decorativeNpcRadius);
+		}
 	}
 
 	private TrackedEntity upsert(Map<String, TrackedEntity> seen, String key, String model, List<Display.ItemDisplay> bones) {
@@ -197,6 +227,12 @@ public final class EntityScanner {
 		return best;
 	}
 
+	/** Marca una entidad como decorado para el resto de la sesión (no recibe daño). */
+	public void markDecorative(TrackedEntity entity) {
+		confirmedDecorative.add(entity.key);
+		entity.decorative = true;
+	}
+
 	public Collection<TrackedEntity> all() {
 		return tracked.values();
 	}
@@ -211,7 +247,7 @@ public final class EntityScanner {
 		TrackedEntity best = null;
 		double bd = maxDist;
 		for (TrackedEntity t : tracked.values()) {
-			if (t.entry.kind() != kind || !t.alive()) continue;
+			if (t.entry.kind() != kind || !t.alive() || t.decorative) continue;
 			double d = t.distanceTo(p);
 			if (d < bd) {
 				bd = d;

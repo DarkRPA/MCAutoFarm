@@ -1,6 +1,5 @@
 package dev.eryos.saoautofarm.combat;
 
-import dev.eryos.saoautofarm.catalog.EntityKind;
 import dev.eryos.saoautofarm.config.ModConfig;
 import dev.eryos.saoautofarm.detect.EntityScanner;
 import dev.eryos.saoautofarm.detect.TrackedEntity;
@@ -76,7 +75,7 @@ public final class ThreatAssessor {
 	public void tick(Minecraft mc, EntityScanner scanner, long tick) {
 		Vec3 me = mc.player.position();
 		for (TrackedEntity mob : scanner.all()) {
-			if (mob.entry.kind() != EntityKind.MOB || !mob.alive() || mob.distanceTo(me) > RELEVANT_RADIUS + 16) continue;
+			if (!mob.isRealMob() || !mob.alive() || mob.distanceTo(me) > RELEVANT_RADIUS + 16) continue;
 			Motion motion = motions.get(mob);
 			if (motion == null) {
 				motion = new Motion();
@@ -175,7 +174,7 @@ public final class ThreatAssessor {
 	public List<TrackedEntity> approachingAggressors(EntityScanner scanner, Vec3 me, double radius, long tick) {
 		List<TrackedEntity> result = new ArrayList<>();
 		for (TrackedEntity mob : scanner.all()) {
-			if (mob.entry.kind() != EntityKind.MOB || !mob.alive() || mob.distanceTo(me) > radius) continue;
+			if (!mob.isRealMob() || !mob.alive() || mob.distanceTo(me) > radius) continue;
 			if (hasAggro(mob, tick) && isApproaching(mob, tick)) result.add(mob);
 		}
 		return result;
@@ -193,7 +192,7 @@ public final class ThreatAssessor {
 		Vec3 me = mc.player.position();
 		List<FightEstimator.Threat> threats = new ArrayList<>();
 		for (TrackedEntity mob : scanner.all()) {
-			if (mob.entry.kind() != EntityKind.MOB || !mob.alive()) continue;
+			if (!mob.isRealMob() || !mob.alive()) continue;
 			double distance = mob.distanceTo(me);
 			if (distance > RELEVANT_RADIUS && mob != target) continue;
 			if (mob != target && !hasAggro(mob, tick)) continue;

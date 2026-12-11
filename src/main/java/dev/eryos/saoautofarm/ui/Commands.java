@@ -121,8 +121,8 @@ public final class Commands {
 			n++;
 			Display.ItemDisplay b0 = t.bones.isEmpty() ? null : t.bones.getFirst();
 			String hb = t.hitbox == null ? "SIN HITBOX" : describe(t.hitbox, mc);
-			out.append(String.format("%s [%s] pos=%.1f,%.1f,%.1f dist=%.1f huesos=%d vehiculoHueso=%s hitbox=%s vida=%s%n",
-					t.model(), t.entry.kind(), t.pos.x, t.pos.y, t.pos.z, t.distanceTo(p.position()), t.bones.size(),
+			out.append(String.format("%s [%s%s] pos=%.1f,%.1f,%.1f dist=%.1f huesos=%d vehiculoHueso=%s hitbox=%s vida=%s%n",
+					t.model(), t.entry.kind(), t.decorative ? " DECORATIVO" : "", t.pos.x, t.pos.y, t.pos.z, t.distanceTo(p.position()), t.bones.size(),
 					b0 == null || b0.getVehicle() == null ? "-" : describe(b0.getVehicle(), mc), hb,
 					t.health() < 0 ? "?" : Math.round(t.health() * 100) + "%"));
 		}
@@ -153,7 +153,8 @@ public final class Commands {
 			var estimate = bot.combat().lastEstimate();
 			if (estimate != null) out.append("estimacionPelea=").append(estimate).append('\n');
 		}
-		if (bot.ready()) out.append(bot.combat().skills().describe()).append('\n');
+		if (bot.ready()) out.append(bot.combat().skills().describe()).append(' ')
+				.append(bot.combat().describeNoDamage()).append('\n');
 		out.append("\n== Respuestas del servidor (barra de acción, títulos, slots, recargas)\n");
 		for (String entry : dev.eryos.saoautofarm.debug.ServerFeedbackLog.entries()) out.append(entry).append('\n');
 		java.util.List<String> cooldownLines = new java.util.ArrayList<>();

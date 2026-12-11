@@ -67,6 +67,10 @@ public final class ModConfig {
 	/** Radio alrededor del jugador en el que se buscan objetivos al farmear un spot. */
 	@Setting(category = "Farmeo", label = "Radio de farmeo", description = "Radio alrededor del jugador en el que se buscan objetivos en un spot.", min = 4, max = 256)
 	public double farmRadius = 24;
+	@Setting(category = "Farmeo", label = "Radio de mobs decorativos junto a NPC", description = "Los mobs a esta distancia de un NPC se tratan como decorado (no se atacan ni crean spots). 0 = desactivado.", min = 0.0, max = 32.0)
+	public double decorativeNpcRadius = 8;
+	@Setting(category = "Farmeo", label = "Ataques sin daño para dejar un mob", description = "Si un mob no muestra daño tras estos ataques se trata como NPC o decorado y se deja. 0 = desactivado.", min = 0.0, max = 20.0)
+	public int attacksWithoutDamageLimit = 2;
 	@Setting(category = "Farmeo", label = "Coste de subir (elegir objetivo)", description = "Al elegir el objetivo más cercano, cada bloque que esté más alto cuenta como estos bloques de recorrido (subir suele exigir rodeos).", min = 0.0, max = 20.0)
 	public double targetClimbWeight = 3;
 	@Setting(category = "Farmeo", label = "Coste de bajar (elegir objetivo)", description = "Al elegir el objetivo más cercano, cada bloque que esté más bajo cuenta como estos bloques de recorrido.", min = 0.0, max = 20.0)

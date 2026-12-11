@@ -118,10 +118,10 @@ public final class Bot implements PlanContext {
 		}
 
 		if (tick % Math.max(1, cfg.scanIntervalTicks) == 0) {
-			scanner.scan(mc.level, tick);
+			scanner.scan(mc.level, tick, cfg.decorativeNpcRadius);
 			long now = System.currentTimeMillis();
 			for (TrackedEntity t : scanner.all()) {
-				if (t.entry.kind().farmable()) {
+				if (t.farmable()) {
 					store.sight(dim, t.model(), t.entry.kind().name(), t.pos.x, t.pos.y, t.pos.z, now);
 				}
 			}

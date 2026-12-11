@@ -108,6 +108,7 @@ public final class CombatController {
 
 	/** Tick del primer golpe al objetivo actual (para medir cuánto se tarda en matarlo). */
 	private long targetFirstHitTick = -1;
+	private final NoDamageDetector noDamage = new NoDamageDetector();
 	private long lastTargetHitTick = -1000;
 	private long lastAssessTick = -1000;
 	private FightEstimator.Estimate lastEstimate;
@@ -180,6 +181,10 @@ public final class CombatController {
 
 	public Phase phase() {
 		return phase;
+	}
+
+	public String describeNoDamage() {
+		return noDamage.describe();
 	}
 
 	public TrackedEntity target() {
@@ -326,6 +331,7 @@ public final class CombatController {
 				return;
 			}
 		}
+		if (abandonTargetWithoutDamage(mc)) return;
 		Vec3 me = mc.player.position();
 		double dist = target.distanceTo(me);
 		if (dist < 24) lastSeenTargetTick = tick;
@@ -409,7 +415,26 @@ public final class CombatController {
 		return aimError <= BASIC_ATTACK_MAX_AIM_ERROR && (under == null || scanner.byHitbox(under) == target);
 	}
 
+	/**
+	 * Si el objetivo no muestra daño tras varios ataques es un NPC o un mob de decorado: se marca como decorado y se
+	 * busca otro objetivo.
+	 * @return true si se ha abandonado el objetivo
+	 */
+	private boolean abandonTargetWithoutDamage(Minecraft mc) {
+		noDamage.observe(target.key, target.health(), target.tintSignature());
+		if (!noDamage.shouldGiveUp(cfg.attacksWithoutDamageLimit, tick)) return false;
+		ServerFeedbackLog.add("decorado", target.model() + " no recibe daño tras " + cfg.attacksWithoutDamageLimit
+				+ " ataques: se trata como NPC/decorado");
+		say(mc, target.entry.name() + " no recibe daño: parece un NPC o decorado, lo dejo.");
+		scanner.markDecorative(target);
+		targetFirstHitTick = -1;
+		noDamage.reset();
+		finish();
+		return true;
+	}
+
 	private void registerHit() {
+		noDamage.onAttack(tick);
 		learner.onHit(target, tick);
 		lastChaseProgressTick = tick;
 		lastTargetHitTick = tick;
@@ -505,7 +530,7 @@ public final class CombatController {
 	private List<Vec3> nearbyMobPositions(Vec3 me) {
 		List<Vec3> positions = new ArrayList<>();
 		for (TrackedEntity t : scanner.all()) {
-			if (t.entry.kind() == EntityKind.MOB && t.alive() && t.distanceTo(me) <= FLEE_MOB_SCAN_RADIUS) positions.add(t.pos);
+			if (t.isRealMob() && t.alive() && t.distanceTo(me) <= FLEE_MOB_SCAN_RADIUS) positions.add(t.pos);
 		}
 		return positions;
 	}

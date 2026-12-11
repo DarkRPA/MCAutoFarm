@@ -284,7 +284,7 @@ public final class FarmController {
 		TrackedEntity best = null;
 		double bestScore = Double.MAX_VALUE;
 		for (TrackedEntity t : scanner.all()) {
-			if (!t.entry.kind().farmable() || !t.alive() || blacklist.containsKey(t.key)) continue;
+			if (!t.farmable() || !t.alive() || blacklist.containsKey(t.key)) continue; // NPC o mob de decorado
 			if (combat.isIgnored(t)) continue; // mob inalcanzable
 			if (ctx.drops().isDepleted(t.model(), t.fingerprint)) continue; // árbol talado, mineral vacío...
 			// un spot manual sin avistamientos acepta cualquier mob/recurso

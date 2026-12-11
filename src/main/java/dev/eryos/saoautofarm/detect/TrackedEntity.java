@@ -27,12 +27,27 @@ public final class TrackedEntity {
 	 * lo que permite aprender qué aspecto tiene un recurso agotado.
 	 */
 	public String fingerprint = "";
+	/**
+	 * Mob de decorado junto a un NPC (ver {@link DecorativeMobRule}): no se ataca, no cuenta para los spots ni como
+	 * amenaza.
+	 */
+	public boolean decorative;
 	public long firstSeenTick;
 	public long lastSeenTick;
 
 	public TrackedEntity(String key, CatalogEntry entry) {
 		this.key = key;
 		this.entry = entry;
+	}
+
+	/** ¿Es un mob o recurso que se puede farmear (no un NPC ni un mob de decorado)? */
+	public boolean farmable() {
+		return entry.kind().farmable() && !decorative;
+	}
+
+	/** ¿Es un mob real (no de decorado)? */
+	public boolean isRealMob() {
+		return entry.kind() == dev.eryos.saoautofarm.catalog.EntityKind.MOB && !decorative;
 	}
 
 	public String model() {
@@ -76,6 +91,24 @@ public final class TrackedEntity {
 	}
 
 	/** Vida 0..1 si la base es LivingEntity, si no -1. */
+	/**
+	 * Firma del tinte de los huesos (color teñido y colores de custom_model_data). ModelEngine tiñe de rojo el modelo
+	 * al recibir daño, así que un cambio indica un golpe que ha hecho daño.
+	 */
+	public String tintSignature() {
+		StringBuilder signature = new StringBuilder();
+		for (Display.ItemDisplay bone : bones) {
+			net.minecraft.world.item.ItemStack stack = ((dev.eryos.saoautofarm.mixin.ItemDisplayAccessor) bone).saf$getItemStack();
+			if (stack == null || stack.isEmpty()) continue;
+			Object dyed = stack.get(net.minecraft.core.component.DataComponents.DYED_COLOR);
+			Object modelData = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA);
+			if (dyed != null) signature.append(dyed);
+			if (modelData != null) signature.append(modelData);
+			signature.append('|');
+		}
+		return signature.toString();
+	}
+
 	public float health() {
 		if (hitbox instanceof LivingEntity le && le.getMaxHealth() > 0) return le.getHealth() / le.getMaxHealth();
 		return -1;
